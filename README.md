@@ -22,6 +22,12 @@ Named for, and inspired by, LaTeX's `\usepackage`.
 ## Install
 
 ```stata
+ssc install usepackage
+```
+
+To install the development version from this repository instead:
+
+```stata
 net install usepackage, from("https://raw.githubusercontent.com/ericabooth/usepackage-stata-public/main/") replace
 discard
 which usepackage
