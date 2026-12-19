@@ -83,8 +83,8 @@ paragraph of instructions telling the reader to go run {helpb findit}.
 
 {p 4 4 2}
 For each name it works through, in order: is it already installed; is it on
-{browse "http://repec.org/bocode/s/sscsubmit.html":SSC}; and failing that, does
-the {helpb net##search_options:net search} catalogue know it (which covers the
+{browse "http://repec.org/bocode/s/sscsubmit.html":SSC}; and failing that, is it listed
+in the {helpb net##search_options:net search} catalogue (which covers the
 {it:Stata Journal} and the {it:Stata Technical Bulletin}). It reports what it
 found, what it skipped, and why, and finishes with a one-line tally.
 
@@ -116,7 +116,7 @@ is always offered for confirmation, never installed silently.
 
 {phang}
 {cmd:from(}{it:url}{cmd:)} installs from a net source directly and skips
-searching. Use it when you already know where a package lives.
+searching. Use it when you already know where a package is hosted.
 
 {phang}
 {cmdab:noconf:irm} accepts inferred matches without asking. Use it when running
@@ -126,7 +126,7 @@ hanging on a question nobody can answer.
 
 {phang}
 {cmdab:dry:run} reports what would be installed, from where, and whether
-ancillary files are involved, without changing anything. Good for checking a
+ancillary files are involved, without changing anything. It is useful for checking a
 do-file's dependency list before handing it to someone. An inferred match is
 counted as it would be in a real unattended run: awaiting confirmation
 ({cmd:r(ndefer)}) unless {opt noconfirm} is also given, in which case it counts
@@ -148,7 +148,7 @@ repository. See {help usepackage##github:GitHub packages}.
 {cmd:clear} goes with {cmdab:use:it}, which replaces the data in memory. If
 those data have unsaved changes, {cmd:usepackage} stops with error 4 ("no; data
 in memory would be lost") before fetching anything, just as {helpb use} would;
-{cmd:clear} says to go ahead. Data loaded from a CSV or Excel file count as
+{cmd:clear} allows it. Data loaded from a CSV or Excel file count as
 unsaved, so a second {cmd:useit} in a row needs {cmd:clear}.
 
 {phang}
@@ -171,7 +171,7 @@ such as {cmd:by ...:} is not looked at.
 {p 4 4 2}
 Stata splits a package's contents in two. {it:Installation files} are copied onto
 your adopath by {helpb net install}. {it:Ancillary files} are not: they arrive
-only with {helpb net get}, and they land in the {bf:current directory}. Which is
+only with {helpb net get}, and they are saved in the {bf:current directory}. Which is
 which is decided purely by extension: {cmd:.ado}, {cmd:.sthlp}, {cmd:.mata},
 {cmd:.py} and friends are installed; {cmd:.do}, {cmd:.dta}, {cmd:.csv},
 {cmd:.xlsx}, {cmd:.html}, {cmd:.js} are ancillary.
@@ -184,7 +184,7 @@ This is why {cmd:findit spmap} offers two separate links, and why
 {p 4 4 2}
 {cmd:usepackage} fetches ancillary files {bf:by default}, on the view that if a
 package author shipped worked examples you probably want them. It says how many
-arrived. Specify {opt noancillary} to skip them, in which case it tells you how
+arrived. Specify {opt noancillary} to skip them, in which case it reports how
 many exist and how to get them later:
 
 {p 8 8 2}{cmd:. usepackage flowbca, noancillary}{p_end}
@@ -200,7 +200,7 @@ directory you would rather not fill with example datasets.
 
 {p 4 4 2}
 {cmd:github()} installs from a GitHub repository. A repository is installable
-when it carries a {cmd:stata.toc} and a {it:pkgname}{cmd:.pkg} manifest;
+when it contains a {cmd:stata.toc} and a {it:pkgname}{cmd:.pkg} manifest;
 {cmd:usepackage} probes for them rather than making you work out the exact raw
 URL. It tries branch {cmd:main} then {cmd:master}, and at each branch looks at
 the repository root and then in {cmd:ado/}, {cmd:src/}, {cmd:stata/} and
@@ -224,8 +224,8 @@ If no {cmd:stata.toc} turns up, {cmd:usepackage} says so and points you at
 {title:Searching a whole account}
 
 {p 4 4 2}
-You usually remember the command, not which repository it sits in. Give
-{cmd:github()} a bare {it:owner} and {cmd:usepackage} works it out:
+You usually remember the command, not which repository it is in. Give
+{cmd:github()} a bare {it:owner} and {cmd:usepackage} searches that account:
 
 {p 8 8 2}{cmd:. usepackage editanything, github("ericabooth")}{p_end}
 {p 8 8 2}{cmd:      searching repositories owned by ericabooth}{p_end}
@@ -233,17 +233,17 @@ You usually remember the command, not which repository it sits in. Give
 {p 8 8 2}{cmd:      matched ericabooth/EditAnything-stata-public in owner ericabooth}{p_end}
 
 {p 4 4 2}
-It lists the account's repositories against the ordinary GitHub API (60
+It lists the account's repositories through the ordinary GitHub API (60
 requests an hour; one request per 100 repositories, up to 1,000 repositories),
 not the code-search API (about 10 a minute), then
 narrows by name before probing anything: an exactly matching repository name
 first, then names beginning with the package name, then names containing it.
 
 {p 4 4 2}
-The distinction that decides whether you are asked: a repository containing a
-{it:pkgname}{cmd:.pkg} has {it:declared} that it ships the package, which is
-proof rather than resemblance, so it installs. A repository whose name merely
-looks right but carries no matching {cmd:.pkg} is offered for confirmation.
+Whether you are asked depends on one distinction: a repository that contains a
+{it:pkgname}{cmd:.pkg} was set up by its author to ship the package, which is
+direct evidence rather than resemblance, so it installs. A repository whose name merely
+looks right but has no matching {cmd:.pkg} is offered for confirmation.
 
 {title:Listing what an account (or a repository) ships}
 
@@ -283,7 +283,7 @@ If you keep packages on GitHub, name the accounts once and stop typing
 
 {p 4 4 2}
 and any name that is on neither SSC nor the {cmd:net search} catalogue is looked
-for in those accounts, in order, before {cmd:usepackage} gives up:
+for in those accounts, in order, before {cmd:usepackage} reports it as not found:
 
 {p 8 8 2}{cmd:. usepackage mytool}{p_end}
 {p 8 8 2}{cmd:      not found on SSC, and no match in the net search catalogue}{p_end}
@@ -301,7 +301,7 @@ a single mixed list can span SSC, the Stata Journal, and your own repositories:
 {marker data}{title:GitHub data}
 
 {p 4 4 2}
-Plenty of the data a do-file needs now lives in a GitHub repository rather than a
+Plenty of the data a do-file needs is now stored in a GitHub repository rather than a
 package. {cmd:data()} fetches it. Name the files you want:
 
 {p 8 8 2}{cmd:. usepackage, data("datasets/gdp") files("data/gdp.csv") useit}{p_end}
@@ -313,11 +313,11 @@ bulk. {cmd:useit} loads the result when exactly one file was fetched, choosing
 {helpb use}, {helpb import delimited} or {helpb import excel} by extension. It
 replaces the data in memory, so it stops with error 4 if they have unsaved
 changes; add {cmd:clear} to allow it. Delimited files are read with
-{cmd:bindquote(strict)}, so a quoted text field that holds a line break stays in
+{cmd:bindquote(strict)}, so a quoted text field that contains a line break stays in
 one row.
 
 {p 4 4 2}
-Two things this handles that a hand-written {helpb copy} does not.
+{cmd:usepackage} also handles two cases that a hand-written {helpb copy} does not.
 
 {p 4 4 2}
 {bf:Branch guessing.} Older repositories are on {cmd:master}, newer ones on
@@ -327,16 +327,16 @@ Two things this handles that a hand-written {helpb copy} does not.
 {bf:Git LFS.} A repository that tracks large files with Git LFS serves a
 130-byte {it:text pointer} from the raw endpoint instead of the data, so a plain
 {cmd:copy} appears to succeed and leaves you with a file Stata cannot read
-({cmd:not Stata format}, {cmd:r(610)}). {cmd:usepackage} notices the pointer and
-silently re-fetches from GitHub's media endpoint, reporting that it did so.
+({cmd:not Stata format}, {cmd:r(610)}). {cmd:usepackage} detects the pointer,
+re-fetches the file from GitHub's media endpoint, and reports that it did so.
 
 
 {marker require}{title:Pairing with require (version pinning)}
 
 {p 4 4 2}
-{cmd:usepackage} answers {it:"is it here, and if not where does it live?"}. It
-does {bf:not} check versions. If you need that {hline 2} and for reproducible
-research you do {hline 2} pair it with {bf:require} by Sergio Correia and
+{cmd:usepackage} checks whether a package is installed and, if not, where to get it.  It
+does {bf:not} check versions. If you need that (and for reproducible
+research you do), pair it with {bf:require} by Sergio Correia and
 Matthew P. Seay ({it:Stata Journal} 24(4):599-613, 2024;
 {stata "net describe pr0081, from(https://www.stata-journal.com/software/sj24-4)":pr0081},
 also {stata "ssc describe require":on SSC}).
@@ -350,7 +350,7 @@ The two solve different halves of one problem and compose cleanly:
 
 {p 4 4 2}
 {cmd:usepackage} gets the packages there whatever they happen to be called and
-wherever they live; {cmd:require} then asserts that the versions are ones your
+wherever they are hosted; {cmd:require} then checks that the versions are the ones your
 results were produced under. That second step matters more than it sounds:
 newer releases of estimation commands can change point estimates or standard
 errors, so "installed" is not the same as "the same".
@@ -363,16 +363,16 @@ Use {cmd:require}'s requirements-file form when a project has several do-files:
 {p 4 4 2}
 and generate that file from what you currently have with
 {cmd:require, list save}. Reach for {cmd:usepackage} first when you do not yet
-know what is missing or where it comes from, and for {cmd:require} to hold a
+know what is missing or where it comes from, and for {cmd:require} to keep a
 known-good set steady afterwards.
 
 {p 4 4 2}
 Division of labour, briefly:
 
 {synoptset 30 tabbed}{...}
-{synopt :{bf:usepackage}}discovery {c -} SSC, SJ/STB catalogue, GitHub; command-to-package
+{synopt :{bf:usepackage}}discovery: SSC, SJ/STB catalogue, GitHub; command-to-package
 resolution; ancillary files; data{p_end}
-{synopt :{bf:require}}enforcement {c -} minimum or exact versions, semantic-version
+{synopt :{bf:require}}enforcement: minimum or exact versions, semantic-version
 parsing, requirements files, required Stata version{p_end}
 
 {p 4 4 2}
@@ -389,8 +389,8 @@ across SSC, the Journal, and GitHub, or when you need data.
 {marker remarks}{title:Remarks}
 
 {p 4 4 2}
-{bf:A personal copy can mask a package.} An {cmd:.ado} sitting in your PERSONAL
-directory wins over anything {cmd:net install} writes to PLUS, so you can install
+{bf:A personal copy can mask a package.} An {cmd:.ado} in your PERSONAL
+directory takes precedence over anything {cmd:net install} writes to PLUS, so you can install
 a package and still run the old code. When the command it finds is a PERSONAL
 copy, {cmd:usepackage} says so instead of quietly reporting success.
 
@@ -414,7 +414,7 @@ package, {cmd:ssc install} is shorter.
 {phang2}{cmd:. cap ado uninstall statplot}{p_end}
 {phang2}{cmd:. cap ssc install usepackage}{p_end}
 
-{pstd}{bf:A list of packages, in one line} {hline 2} the everyday use{p_end}
+{pstd}{bf:A list of packages, in one line} (the everyday use){p_end}
 {phang2}{cmd:. usepackage estout coefplot fre statplot}{p_end}
 
 {pstd}{bf:Check first, install nothing}{p_end}
@@ -423,7 +423,7 @@ package, {cmd:ssc install} is shorter.
 {pstd}{bf:Update packages you already have}{p_end}
 {phang2}{cmd:. usepackage estout fre, update}{p_end}
 
-{pstd}{bf:A command that lives in a differently named package}{p_end}
+{pstd}{bf:A command that is part of a differently named package}{p_end}
 {phang2}{cmd:. usepackage dropmiss}{p_end}
 {phang2}{it:reports that dm89_2 ships dropmiss and asks before installing}{p_end}
 {phang2}{cmd:. usepackage dropmiss, noconfirm}{p_end}
@@ -474,7 +474,7 @@ package, {cmd:ssc install} is shorter.
 {phang2}{cmd:. usepackage, data("datasets/gdp") files("data/gdp.csv") useit}{p_end}
 {phang2}{cmd:. list in 1/5}{p_end}
 
-{pstd}{bf:A Stata dataset held under Git LFS}{p_end}
+{pstd}{bf:A Stata dataset stored under Git LFS}{p_end}
 {phang2}{cmd:. usepackage, data("scunning1975/mixtape") files("nsw_mixtape.dta") useit clear}{p_end}
 {phang2}{it:the raw endpoint serves an LFS pointer; usepackage re-fetches the real file}{p_end}
 
@@ -484,7 +484,7 @@ package, {cmd:ssc install} is shorter.
 {pstd}{bf:Several data files into a subdirectory (created if it does not exist)}{p_end}
 {phang2}{cmd:. usepackage, data("scunning1975/mixtape") files("nsw_mixtape.dta cps_mixtape.dta") into("data")}{p_end}
 
-{pstd}{bf:See what data a repository holds before taking any}{p_end}
+{pstd}{bf:See what data a repository contains before taking any}{p_end}
 {phang2}{cmd:. usepackage, data("datasets/population") dryrun}{p_end}
 
 {pstd}{bf:Packages and data in one call}{p_end}
@@ -554,7 +554,7 @@ Help: {manhelp net R:net}, {manhelp ssc R:ssc},
 
 {p 4 8 2}
 Related community commands: {helpb require} (Correia and Seay, {it:SJ} 24(4)) for
-version pinning {c -} see {help usepackage##require:Pairing with require};
+version pinning (see {help usepackage##require:Pairing with require});
 {helpb github} (Haghish, {it:SJ} 20(4)) for GitHub release tags and
 author-declared dependencies.
 {p_end}

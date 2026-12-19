@@ -1,6 +1,6 @@
 # usepackage
 
-**Find, verify, and install the user-written packages — and now the data — a Stata do-file needs.**
+**Find, verify, and install the user-written packages (and now the data) that a Stata do-file needs.**
 
 A shared do-file shouldn't open with a stack of `ssc install` lines, or worse, a
 paragraph telling the reader to go run `findit` and figure it out. `usepackage`
@@ -46,7 +46,7 @@ Requires Stata 16 or newer.
 ## What version 2 changes
 
 Version 1.0.0 has been on SSC since 2011. It worked, but it had sharp edges, and
-it knew nothing about GitHub. Version 2 is a rewrite.
+it did not support GitHub. Version 2 is a rewrite.
 
 **It asks before guessing.** The name you type is often a *command*, not a
 *package*: `dropmiss` ships inside `dm89_2`, `bacon` inside `st0197`. v1 would
@@ -64,14 +64,14 @@ properly, then asks:
 
 **It won't hang a batch run.** `usepackage` belongs at the top of a do-file, and
 do-files get run unattended, where there is nobody to answer a prompt. In batch
-mode it declines the inferred match and says how to proceed, rather than blocking
+mode it skips the inferred match and prints how to proceed, rather than blocking
 or installing something you didn't ask for. Add `noconfirm` to accept inferred
 matches unattended.
 
 **It handles ancillary files deliberately.** See below.
 
-**It tells you when a personal copy is masking the package.** An `.ado` in your
-PERSONAL directory beats anything `net install` writes to PLUS, so you can
+**It warns when a personal copy is masking the package.** An `.ado` in your
+PERSONAL directory takes precedence over anything `net install` writes to PLUS, so you can
 install a package and still be running last year's code. `usepackage` says so
 instead of reporting a clean success.
 
@@ -79,22 +79,22 @@ instead of reporting a clean success.
 uninstalled first. A `continue` inside `preserve` leaked, so the second
 unmatched package in a list errored with *already preserved*. SSC was attempted
 twice on the same path. `insheet` (long deprecated) is gone. And v1's help file
-noted that the search output "cannot be suppressed" — v2 captures it silently.
+noted that the search output "cannot be suppressed"; v2 captures it silently.
 
 ## Ancillary files
 
 Stata splits a package in two, and the split matters more than it looks.
 *Installation files* (`.ado`, `.sthlp`, `.mata`, `.py`, …) get copied onto your
 adopath by `net install`. *Ancillary files* (`.do`, `.dta`, `.csv`, `.xlsx`,
-`.html`, `.js`) do **not** — they only arrive with `net get`, and they land in the
+`.html`, `.js`) do **not**; they arrive only with `net get`, and they are saved in the
 **current directory**. Which is which is decided purely by file extension.
 
 That's why `findit spmap` offers two separate links, and why `flowbca`
 (*Stata Journal* `st0535`) reports 2 installation files against 26 ancillary
 example datasets and do-files.
 
-`usepackage` fetches ancillary files **by default** — if an author shipped worked
-examples, you probably want them — and tells you how many arrived:
+`usepackage` fetches ancillary files **by default** (if an author shipped worked
+examples, you probably want them) and reports how many arrived:
 
 ```stata
 . usepackage applyvarlabels, github("ericabooth/applyvarlabels-stata-public")
@@ -103,7 +103,7 @@ examples, you probably want them — and tells you how many arrived:
 ```
 
 Use `noancillary` when you'd rather not fill a working directory with example
-data. It tells you what you skipped and how to get it later:
+data. It prints what you skipped and how to get it later:
 
 ```stata
 . usepackage flowbca, noconfirm noancillary
@@ -113,9 +113,9 @@ data. It tells you what you skipped and how to get it later:
 
 ## Packages on GitHub
 
-A GitHub repository is installable when it carries a `stata.toc` and a
+A GitHub repository is installable when it contains a `stata.toc` and a
 `<pkg>.pkg`. `usepackage` probes for them rather than making you get the raw URL
-exactly right — branch `main` then `master`, and at each branch the repository
+exactly right. It tries branch `main` then `master`, and at each branch the repository
 root then `ado/`, `src/`, `stata/`, `code/`:
 
 ```stata
@@ -128,7 +128,7 @@ usepackage mypkg,          github("owner/repo#dev")                  // pin a br
 usepackage mypkg,          github("owner/repo:ado")                  // files in ado/
 ```
 
-If there's no `stata.toc`, it says so and points you at `data()` — a repository of
+If there's no `stata.toc`, it says so and points you to `data()`, because a repository of
 datasets isn't a package.
 
 ### Searching a whole account
@@ -142,12 +142,12 @@ You remember the command, not which repo it's in. Give `github()` a bare owner:
       matched ericabooth/EditAnything-stata-public in owner ericabooth
 ```
 
-It lists the account against the ordinary API (60 requests/hour; one request
-per 100 repositories, up to 1,000 repositories) — not the code-search API
-(~10/minute) — then narrows by name before probing: exact
+It lists the account through the ordinary API (60 requests/hour; one request
+per 100 repositories, up to 1,000 repositories), not the code-search API
+(~10/minute), then narrows by name before probing: exact
 repo name, then names starting with the package name, then names containing it.
 
-A repo containing `<pkg>.pkg` has *declared* it ships that package, so it
+A repo that contains `<pkg>.pkg` was set up by its author to ship that package, so it
 installs. A repo whose name merely looks right installs only after you confirm.
 
 ### Listing what an account ships
@@ -167,8 +167,8 @@ Leave the package name off (or give `*`) and `github()` becomes a catalogue:
       5 package(s) in 5 repositor(ies); 9 have no stata.toc
 ```
 
-Package names come from each repo's `stata.toc` — the same file `net install`
-reads — so it lists what's genuinely installable, not a guess from file names.
+Package names come from each repo's `stata.toc` (the same file `net install`
+reads), so it lists what's genuinely installable, not a guess from file names.
 Point it at a single repo to see just that one:
 
 ```stata
@@ -183,7 +183,7 @@ Name your accounts once, in `profile.do`:
 global usepackage_github "ericabooth yourorg"
 ```
 
-Now anything not on SSC or in the catalogue is looked for there before giving up:
+Now anything not on SSC or in the catalogue is looked for there before it is reported as not found:
 
 ```stata
 . usepackage mytool
@@ -193,7 +193,7 @@ Now anything not on SSC or in the catalogue is looked for there before giving up
       installed from https://raw.githubusercontent.com/...
 ```
 
-`ghowner()` does the same for a single call. Which means one mixed list can span
+`ghowner()` does the same for a single call. This means one mixed list can span
 SSC, the *Stata Journal*, and your own repositories:
 
 ```stata
@@ -202,7 +202,7 @@ usepackage fre dropmiss editanything sparkta2
 
 ## Data from GitHub
 
-Plenty of the data a do-file needs now lives in a repository rather than a
+Plenty of the data a do-file needs is now stored in a repository rather than a
 package. Name the file and load it in one step:
 
 ```stata
@@ -216,10 +216,10 @@ can see and asks before downloading in bulk.
 error 4 ("no; data in memory would be lost") before fetching anything, as `use`
 would; add `clear` to allow it. Data loaded from a CSV or Excel file count as
 unsaved, so a second `useit` in a row needs `clear`. Delimited files are read
-with `bindquote(strict)`, so a quoted text field holding a line break stays in
+with `bindquote(strict)`, so a quoted text field containing a line break stays in
 one row.
 
-Two things this handles that a hand-written `copy` does not.
+`usepackage` also handles two cases that a hand-written `copy` does not.
 
 **Branch guessing.** Older repositories are on `master`, newer ones on `main`.
 `usepackage` finds whichever is live:
@@ -244,7 +244,7 @@ re-fetches from GitHub's media endpoint:
 ## Auditing a do-file
 
 `scan()` reads a do-file and reports the commands that don't resolve on this
-machine — what a collaborator would be missing. Built-ins aren't flagged, and
+machine, which are what a collaborator would be missing. Built-ins aren't flagged, and
 `quietly`/`capture`/`noisily` prefixes are stripped before the command name is
 read. Programs the do-file defines itself, `end`, the contents of `mata` and
 `python` blocks, comments, and lines that only continue the one before (`///`,
@@ -278,15 +278,15 @@ if r(nfail) > 0 {
 failing three hundred lines later on an unrecognised command. With `dryrun`,
 `r(nok)` counts what would be installed and `r(ndefer)` the inferred matches
 that would wait for confirmation (none with `noconfirm`). `scan()` stores
-`r(missing)`. The lists carry no leading blank. The `github()` and
+`r(missing)`. The lists have no leading blank. The `github()` and
 `data()` routes store the same results. For `data()`, `r(nfail)` also counts data
 files that could not be fetched, and `r(ndreq)`, `r(ndok)`, `r(ndfail)`,
 `r(datafiles)` and `r(datafailed)` give the detail.
 
 ## Pairing with `require` (version pinning)
 
-`usepackage` answers *"is it here, and if not, where does it live?"* It does
-**not** check versions. For that — and for reproducible research you need it —
+`usepackage` checks whether a package is installed and, if not, where to get it. It does
+**not** check versions. For that (and for reproducible research you need it),
 pair it with [`require`](https://www.stata-journal.com/article.html?article=pr0081)
 by Sergio Correia and Matthew P. Seay (*Stata Journal* 24(4):599–613, 2024).
 They solve different halves of one problem:
@@ -310,15 +310,15 @@ and generate that file from what you have with `require, list save`.
 
 | | Job |
 |---|---|
-| **`usepackage`** | discovery — SSC, SJ/STB catalogue, GitHub; command→package resolution; ancillary files; data |
-| **`require`** | enforcement — minimum/exact versions, semver parsing, requirements files, Stata version |
-| **`github`** (Haghish, *SJ* 20(4)) | GitHub lifecycle — release tags, author-declared dependency chains, update checks, `uninstall`, `make` |
+| **`usepackage`** | discovery: SSC, SJ/STB catalogue, GitHub; command→package resolution; ancillary files; data |
+| **`require`** | enforcement: minimum/exact versions, semver parsing, requirements files, Stata version |
+| **`github`** (Haghish, *SJ* 20(4)) | GitHub lifecycle: release tags, author-declared dependency chains, update checks, `uninstall`, `make` |
 
 Reach for `usepackage` when you don't yet know what's missing or where it comes
 from; `require` to keep a known-good set steady; `github` when you want a tagged
 release or an author's declared dependencies. Note that `github` works entirely
-through the GitHub API — including the code-search endpoint, ~10 requests/minute
-unauthenticated — whereas `usepackage`'s package installs use only
+through the GitHub API, including the code-search endpoint (~10 requests/minute
+unauthenticated), whereas `usepackage`'s package installs use only
 `raw.githubusercontent.com` and aren't rate-limited.
 
 ## Options
@@ -352,22 +352,22 @@ unauthenticated — whereas `usepackage`'s package installs use only
   requests of 100).
 - `data()` without `files()` uses the GitHub API, which allows 60 unauthenticated
   requests an hour. If you hit that, name the files with `files()` instead.
-- For a single known package, `ssc install` is shorter. `usepackage` earns its
-  keep on lists, on non-SSC sources, and on data.
+- For a single known package, `ssc install` is shorter. `usepackage` is most
+  useful for lists, non-SSC sources, and data.
 
 ## Changelog
 
 - **2.0.3 (14 Nov 2026):** installs from `github()`, `from()`, and the net search
   catalogue no longer use `force`. With it, installing a package that was
   already installed added a second entry to `stata.trk` every time, and
-  `ado uninstall` then refused with r(111). The help's owner-search example now
+  `ado uninstall` then failed with r(111). The help's owner-search example now
   uses a placeholder name (editanything is on SSC now, so it never reached the
   owner search).
 - **2.0.2 (9 Nov 2026):** `update` no longer uninstalls before reinstalling, so a
   failed reinstall (network down, source moved) leaves the working copy in place;
   before, the command was gone. `useit` stops with error 4 when the data in
   memory have unsaved changes, unless the new `clear` option is given; before, it
-  replaced them without a word. Do-files that chain `useit` over unsaved data now
+  replaced them without a message. Do-files that chain `useit` over unsaved data now
   need `clear`. `dryrun` counts an inferred match under `r(ndefer)` unless
   `noconfirm` is given, matching what a real batch run does. `scan()` no longer
   reports `end`, programs the file defines, Mata keywords, or continuation
