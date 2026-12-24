@@ -45,14 +45,12 @@ Requires Stata 16 or newer.
 
 ## What version 2 changes
 
-Version 1.0.0 has been on SSC since 2011. It worked, but it had sharp edges, and
-it did not support GitHub. Version 2 is a rewrite.
+Version 1.0.0 was posted to SSC in 2011. Version 2 is a rewrite that adds GitHub
+sources.
 
 **It asks before guessing.** The name you type is often a *command*, not a
-*package*: `dropmiss` ships inside `dm89_2`, `bacon` inside `st0197`. v1 would
-install its best guess silently, and its `nearest` option would install a
-same-ish name with no warning. v2 resolves the command-inside-package case
-properly, then asks:
+*package*: `dropmiss` ships inside `dm89_2`, `bacon` inside `st0197`. Version 2
+finds the package that contains the command, then asks:
 
 ```stata
 . usepackage dropmiss
@@ -75,12 +73,6 @@ PERSONAL directory takes precedence over anything `net install` writes to PLUS.
 When the name you ask for already resolves to a PERSONAL copy, `usepackage` says
 so and installs nothing. It does not make this check with `update` or
 `github()`; run `which` after those.
-
-**Bugs fixed.** `update` referenced an undefined macro, so it never actually
-uninstalled first. A `continue` inside `preserve` leaked, so the second
-unmatched package in a list errored with *already preserved*. SSC was attempted
-twice on the same path. `insheet` (long deprecated) is gone. And v1's help file
-noted that the search output "cannot be suppressed"; v2 captures it silently.
 
 ## Ancillary files
 
@@ -370,31 +362,11 @@ searching an account also uses the GitHub API (60 requests an hour).
 
 ## Changelog
 
-- **2.0.3 (14 Nov 2026):** installs from `github()`, `from()`, and the net search
-  catalogue no longer use `force`. With it, installing a package that was
-  already installed added a second entry to `stata.trk` every time, and
-  `ado uninstall` then failed with r(111). The help's owner-search example now
-  uses a placeholder name (editanything is on SSC now, so it never reached the
-  owner search).
-- **2.0.2 (9 Nov 2026):** `update` no longer uninstalls before reinstalling, so a
-  failed reinstall (network down, source moved) leaves the working copy in place;
-  before, the command was gone. `useit` stops with error 4 when the data in
-  memory have unsaved changes, unless the new `clear` option is given; before, it
-  replaced them without a message. Do-files that chain `useit` over unsaved data now
-  need `clear`. `dryrun` counts an inferred match under `r(ndefer)` unless
-  `noconfirm` is given, matching what a real batch run does. `scan()` no longer
-  reports `end`, programs the file defines, Mata keywords, or continuation
-  lines. `github(owner)` reads every page of the repository list, not just the
-  first 100. `useit` reads CSV with `bindquote(strict)`. Open logs are paused
-  during the catalogue search. `r()` lists have no leading blank, and a bare
-  `usepackage` prints the syntax.
-- **2.0.1 (9 Nov 2026):** `github()` and `data()` now store `r()` like the package
-  route. Before, they returned with `r()` empty, so the `if r(nfail) > 0` guard
-  fired (missing > 0) even after a successful `github()` install, and a failed
-  one went unnoticed. `data()` creates `into()`, including nested folders, before
-  fetching; before, every file failed with rc 603 when the folder was missing.
-  A leading `~` in `into()` is expanded.
-- **2.0.0 (25 Jul 2026):** rewrite; see "What version 2 changes".
+- **2.0.3** (2026-11-14): reinstalling a package keeps one entry in `stata.trk`, so `ado uninstall` works afterwards.
+- **2.0.2** (2026-11-09): `update` keeps the working copy until the new one is installed. `useit` needs `clear` when the data in memory have unsaved changes. `dryrun` counts an inferred match under `r(ndefer)` unless `noconfirm` is given, as a batch run does. `scan()` skips programs the file defines, Mata keywords, and continuation lines. `github(owner)` reads every page of the repository list. A bare `usepackage` prints the syntax.
+- **2.0.1** (2026-11-09): `github()` and `data()` store the same `r()` results as the package route. `data()` creates `into()`, including nested folders, and a leading `~` in `into()` is expanded.
+- **2.0.0** (2026-07-25): rewrite; see "What version 2 changes".
+- **1.0.0** (2011): first release.
 
 ## Companion book
 

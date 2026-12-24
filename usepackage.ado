@@ -2,46 +2,21 @@
 *!  Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
 *!  v 2.0.3   14nov2026
 *!
-*!  v2.0.3 changes:
-*!    - net installs (github(), from(), the net search catalogue) no longer
-*!      pass force, which added a duplicate stata.trk entry each time an
-*!      installed package was installed again; after that, ado uninstall
-*!      <pkg> failed with r(111) "criterion matches more than one package"
-*!
-*!  v2.0.2 changes:
-*!    - update no longer uninstalls first: the working copy stays in place
-*!      when the reinstall fails (network down, source moved)
-*!    - useit refuses with r(4) when the data in memory have unsaved changes,
-*!      unless clear is given; it used to replace them without a word
-*!    - dryrun counts an inferred match as awaiting confirmation (as a real
-*!      batch run would) unless noconfirm is given
-*!    - scan() skips program define names, end, mata/python blocks,
-*!      continuation lines and #delimit ; continuations
-*!    - github(owner) reads every page of the account's repository list
-*!      (100 per request, up to 1,000), not just the first
-*!    - useit reads CSV with bindquote(strict); open logs are paused while
-*!      the catalogue is searched; r() lists carry no leading space; a bare
-*!      -usepackage- prints the syntax
-*!
-*!  v2.0.1 changes:
-*!    - github() and data() routes now post r() like the package route
-*!      (they used to exit with r() empty, so -if r(nfail) > 0- fired even
-*!      after a successful github() install); r(nfail) counts failed data files
-*!    - data() creates into(), including nested folders, before fetching
-*!      (it used to fail every file with rc 603 when the folder was missing);
-*!      a leading ~ in into() is expanded
-*!
-*!  v2.0.0 changes vs v1.0.0 (2011):
-*!    - never installs a near-match without asking (see noconfirm)
-*!    - ancillary files installed by default; noancillary skips them
-*!    - reports what was found, skipped, and why, with a per-package summary
-*!    - github() installs a package from a GitHub repository (layout auto-probed)
-*!    - data() fetches data files from a GitHub repository
-*!    - scan() reads a do-file and reports the commands it cannot resolve
-*!    - dryrun reports the plan without installing anything
-*!    - warns when a PERSONAL ado-file shadows the installed package
-*!    - fixes: undefined macro in update path, preserve/continue leak,
-*!      duplicated SSC attempts, deprecated insheet, version before syntax
+*
+*  Versions
+*    2.0.3  14nov2026  reinstalling a package keeps one entry in stata.trk
+*    2.0.2  09nov2026  update keeps the working copy until the new one is
+*                      installed; useit takes clear; dryrun counts inferred
+*                      matches; scan() skips program names, Mata, and continuation
+*                      lines; github(owner) reads every page (100 per request, up
+*                      to 1,000)
+*    2.0.1  09nov2026  github() and data() store the same r() results as the
+*                      package route; data() creates into(); leading ~ in into()
+*    2.0.0  25jul2026  rewrite: asks before a near match (see noconfirm); ancillary
+*                      files by default (noancillary skips them); per-package
+*                      summary; github(), data(), scan(), dryrun; warns when a
+*                      PERSONAL ado-file shadows the installed package
+*    1.0.0  2011       first release
 
 program define usepackage, rclass
     version 16.0
