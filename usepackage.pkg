@@ -20,9 +20,10 @@ d
 d github() installs a package straight from a GitHub repository, probing branch
 d (main, then master) and the usual layouts for stata.toc; give it a bare owner
 d and it searches that account's repositories by name, or set the global
-d usepackage_github once and any unresolved name is looked for there.  It uses
-d only raw.githubusercontent.com for installs, so it is not rate-limited the way
-d the GitHub code-search API is.  data() fetches data
+d usepackage_github once and any unresolved name is looked for there.  With a
+d named repository it uses only raw.githubusercontent.com for installs, so it is
+d not rate-limited the way the GitHub code-search API is; searching an account
+d also uses the GitHub API (60 requests an hour).  data() fetches data
 d files out of a GitHub repository, guessing the live branch and transparently
 d resolving Git LFS pointers, which the raw endpoint otherwise serves as a
 d 130-byte text stub that Stata cannot read.  scan() reads a do-file and reports
@@ -49,7 +50,7 @@ d KW: github
 d KW: git lfs
 d KW: reproducibility
 d
-d Distribution-Date: 20261220
+d Distribution-Date: 20261224
 d
 f usepackage.ado
 f usepackage.sthlp

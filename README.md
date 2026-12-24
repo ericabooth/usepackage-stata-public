@@ -70,10 +70,11 @@ matches unattended.
 
 **It handles ancillary files deliberately.** See below.
 
-**It warns when a personal copy is masking the package.** An `.ado` in your
-PERSONAL directory takes precedence over anything `net install` writes to PLUS, so you can
-install a package and still be running last year's code. `usepackage` says so
-instead of reporting a clean success.
+**It tells you when the copy in use is a personal one.** An `.ado` in your
+PERSONAL directory takes precedence over anything `net install` writes to PLUS.
+When the name you ask for already resolves to a PERSONAL copy, `usepackage` says
+so and installs nothing. It does not make this check with `update` or
+`github()`; run `which` after those.
 
 **Bugs fixed.** `update` referenced an undefined macro, so it never actually
 uninstalled first. A `continue` inside `preserve` leaked, so the second
@@ -87,14 +88,15 @@ Stata splits a package in two, and the split matters more than it looks.
 *Installation files* (`.ado`, `.sthlp`, `.mata`, `.py`, …) get copied onto your
 adopath by `net install`. *Ancillary files* (`.do`, `.dta`, `.csv`, `.xlsx`,
 `.html`, `.js`) do **not**; they arrive only with `net get`, and they are saved in the
-**current directory**. Which is which is decided purely by file extension.
+**current directory**. Which is which is decided by file extension, except that a
+file marked with a capital `F` in the package file is always installed.
 
 That's why `findit spmap` offers two separate links, and why `flowbca`
 (*Stata Journal* `st0535`) reports 2 installation files against 26 ancillary
 example datasets and do-files.
 
 `usepackage` fetches ancillary files **by default** (if an author shipped worked
-examples, you probably want them) and reports how many arrived:
+examples, you probably want them) and reports how many the package lists:
 
 ```stata
 . usepackage applyvarlabels, github("ericabooth/applyvarlabels-stata-public")
@@ -111,6 +113,9 @@ data. It prints what you skipped and how to get it later:
       to get them later: net get st0535
 ```
 
+In a new session, `net get` needs the address too:
+`net get st0535, from("http://www.stata-journal.com/software/sj18-3")`.
+
 ## Packages on GitHub
 
 A GitHub repository is installable when it contains a `stata.toc` and a
@@ -124,7 +129,7 @@ usepackage sparkta2,       github("ericabooth/sparkta2-stata-public")
 usepackage mypkg,          github("https://github.com/owner/repo")   // pasted URL
 usepackage mypkg,          github("https://github.com/owner/repo/tree/main")
 usepackage mypkg,          github("owner/repo.git")
-usepackage mypkg,          github("owner/repo#dev")                  // pin a branch
+usepackage mypkg,          github("owner/repo#dev")                  // try this branch first
 usepackage mypkg,          github("owner/repo:ado")                  // files in ado/
 ```
 
@@ -138,7 +143,6 @@ You remember the command, not which repo it's in. Give `github()` a bare owner:
 ```stata
 . usepackage editanything, github("ericabooth")
       searching repositories owned by ericabooth
-      14 repositor(ies) listed; narrowing by name
       matched ericabooth/EditAnything-stata-public in owner ericabooth
 ```
 
@@ -148,7 +152,8 @@ per 100 repositories, up to 1,000 repositories), not the code-search API
 repo name, then names starting with the package name, then names containing it.
 
 A repo that contains `<pkg>.pkg` was set up by its author to ship that package, so it
-installs. A repo whose name merely looks right installs only after you confirm.
+installs. A repo whose name looks right but has no `<pkg>.pkg` cannot be installed
+under that name; list what it ships with `usepackage *, github("owner/repo")`.
 
 ### Listing what an account ships
 
@@ -156,20 +161,21 @@ Leave the package name off (or give `*`) and `github()` becomes a catalogue:
 
 ```stata
 . usepackage, github("ericabooth")
-      14 repositor(ies); checking each for a stata.toc...
-      --------------------------------------------------------
+      --------------------------------------------------------------
       package          repository                      branch
-      --------------------------------------------------------
+      --------------------------------------------------------------
       driveuse         driveuse-stata-public            main
       editanything     EditAnything-stata-public        main
       sparkta2         sparkta2-stata-public            main
-      --------------------------------------------------------
-      5 package(s) in 5 repositor(ies); 9 have no stata.toc
+      ...
+      --------------------------------------------------------------
 ```
 
 Package names come from each repo's `stata.toc` (the same file `net install`
-reads), so it lists what's genuinely installable, not a guess from file names.
-Point it at a single repo to see just that one:
+reads), not from file names. The listing looks for `stata.toc` at the top of each
+repo and in `ado/`. An install also looks in `src/`, `stata/` and `code/`, so a
+package kept in one of those three folders can be installed although the listing
+does not show it. Point it at a single repo to see just that one:
 
 ```stata
 usepackage *, github("ericabooth/sparkta2-stata-public")
@@ -209,8 +215,10 @@ package. Name the file and load it in one step:
 usepackage, data("datasets/gdp") files("data/gdp.csv") useit
 ```
 
-Name no files and `usepackage` lists every `.dta`/`.csv`/`.tsv`/`.xlsx`/`.txt` it
-can see and asks before downloading in bulk.
+Name no files and `usepackage` finds every `.dta`, `.csv`, `.tsv`, `.xlsx`,
+`.xls` and `.txt` file, prints the first 20 names and the total, and asks before
+downloading them all. `noconfirm` downloads them without asking; a batch run
+without it downloads nothing.
 
 `useit` replaces the data in memory. If they have unsaved changes it stops with
 error 4 ("no; data in memory would be lost") before fetching anything, as `use`
@@ -319,14 +327,15 @@ from; `require` to keep a known-good set steady; `github` when you want a tagged
 release or an author's declared dependencies. Note that `github` works entirely
 through the GitHub API, including the code-search endpoint (~10 requests/minute
 unauthenticated), whereas `usepackage`'s package installs use only
-`raw.githubusercontent.com` and aren't rate-limited.
+`raw.githubusercontent.com` and aren't rate-limited when you name `owner/repo`;
+searching an account also uses the GitHub API (60 requests an hour).
 
 ## Options
 
 | Option | What it does |
 |---|---|
 | `update` | reinstall the listed packages even if present; the installed copy is overwritten in place, so it survives a failed reinstall |
-| `nearest` | also consider similarly *named* packages (still asks) |
+| `nearest` | when nothing matches, offer the first package `net search` returned (asks, unless `noconfirm`) |
 | `noconfirm` | accept inferred matches without asking |
 | `noancillary` | don't fetch ancillary files (default is to fetch them) |
 | `dryrun` | report the plan; install nothing |
@@ -335,7 +344,7 @@ unauthenticated), whereas `usepackage`'s package installs use only
 | `ghowner(owners)` | accounts to search when a name isn't on SSC or in the catalogue |
 | `data(owner/repo)` | fetch data files from a GitHub repository |
 | `files(list)` | which repository files to fetch |
-| `branch(name)` | branch to use (default: `main`, then `master`) |
+| `branch(name)` | branch to try first; `main`, then `master`, are tried after it |
 | `into(dir)` | where to put fetched data (default: current directory); created, with any parent folders, if missing |
 | `useit` | load the fetched dataset when exactly one was fetched |
 | `clear` | with `useit`, allow unsaved data in memory to be replaced (otherwise error 4) |
@@ -348,6 +357,10 @@ unauthenticated), whereas `usepackage`'s package installs use only
   log for the length of the search and resumes it afterwards, so log files stay
   clean. It cannot do that for the log of a batch run (`stata -b do ...`), which
   is the Results window itself; expect the raw catalogue lines there.
+- The "already installed" check looks for a command with the name you typed
+  (`which`). A package whose command has another name, such as `dm89_2`, is never
+  treated as installed, so its install runs every time. `github()` does not make
+  the check, so the install runs every time there too.
 - `github(owner)` reads up to 1,000 of an account's repositories (ten API
   requests of 100).
 - `data()` without `files()` uses the GitHub API, which allows 60 unauthenticated
@@ -382,6 +395,14 @@ unauthenticated), whereas `usepackage`'s package installs use only
   fetching; before, every file failed with rc 603 when the folder was missing.
   A leading `~` in `into()` is expanded.
 - **2.0.0 (25 Jul 2026):** rewrite; see "What version 2 changes".
+
+## Companion book
+
+`usepackage` is used in Chapter 2 of:
+
+Booth, E. A., and E. Teas. January 2027. *Applied Program Evaluation Using Stata:
+A Practical Workflow from Data to Deliverables*. Austin, TX: Applied Evidence Press.
+<https://ericabooth.github.io/applied-evaluation-stata/>
 
 ## Author and license
 

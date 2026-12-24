@@ -48,7 +48,7 @@ help for {hi:usepackage}{right:v 2.0.3}
 {synoptline}
 {syntab:Which packages}
 {synopt :{cmdab:u:pdate}}reinstall the listed packages even if already present{p_end}
-{synopt :{cmdab:near:est}}also consider similarly {it:named} packages{p_end}
+{synopt :{cmdab:near:est}}when nothing matches, offer the first package {cmd:net search} returned{p_end}
 {synopt :{cmd:from(}{it:url}{cmd:)}}install from this net source, skipping the search{p_end}
 
 {syntab:Confirmation and reporting}
@@ -63,7 +63,7 @@ help for {hi:usepackage}{right:v 2.0.3}
 {synopt :{cmdab:gho:wner(}{it:owners}{cmd:)}}accounts to search when a name is on neither SSC nor the catalogue{p_end}
 {synopt :{cmd:data(}{it:owner/repo}{cmd:)}}fetch data files from a GitHub repository{p_end}
 {synopt :{cmdab:f:iles(}{it:filelist}{cmd:)}}which repository files to fetch{p_end}
-{synopt :{cmdab:br:anch(}{it:name}{cmd:)}}branch to use (default: try {cmd:main}, then {cmd:master}){p_end}
+{synopt :{cmdab:br:anch(}{it:name}{cmd:)}}branch to try first; {cmd:main}, then {cmd:master}, are tried after it{p_end}
 {synopt :{cmd:into(}{it:dir}{cmd:)}}directory to fetch data into (default: current); created if missing{p_end}
 {synopt :{cmdab:use:it}}load the fetched dataset when exactly one was fetched{p_end}
 {synopt :{cmd:clear}}with {cmd:useit}, allow unsaved data in memory to be replaced{p_end}
@@ -84,7 +84,7 @@ paragraph of instructions telling the reader to go run {helpb findit}.
 {p 4 4 2}
 For each name it works through, in order: is it already installed; is it on
 {browse "http://repec.org/bocode/s/sscsubmit.html":SSC}; and failing that, is it listed
-in the {helpb net##search_options:net search} catalogue (which covers the
+in the {helpb net_search:net search} catalogue (which covers the
 {it:Stata Journal} and the {it:Stata Technical Bulletin}). It reports what it
 found, what it skipped, and why, and finishes with a one-line tally.
 
@@ -92,27 +92,32 @@ found, what it skipped, and why, and finishes with a one-line tally.
 The name you ask for is often a {it:command} rather than a {it:package}:
 {cmd:dropmiss} ships inside package {cmd:dm89_2}, {cmd:bacon} inside
 {cmd:st0197}. {cmd:usepackage} recognises that case, but because the mapping is
-{it:inferred} it asks before installing (see {help usepackage##ancillary:below}
-and {opt noconfirm}).
+{it:inferred} it asks before installing (see {opt noconfirm} under
+{help usepackage##options:Options}).
 
 {p 4 4 2}
 {cmd:usepackage} is partly inspired by the LaTeX command of the same name.
+
+{p 4 4 2}
+{cmd:usepackage} requires Stata 16 or newer.
 
 
 {marker options}{title:Options}
 
 {phang}
 {cmdab:u:pdate} reinstalls each listed package even when it is already present.
-Without it, an installed package is left alone and reported as such. The
-installed copy is overwritten in place, not uninstalled first, so if the
-reinstall fails (no network, a source that has moved) the copy you had still
-works.
+Without it, an installed package is left alone and reported as such. Two cases
+are never treated as installed, and their install runs every time: a package
+whose command has another name, such as {cmd:dm89_2}, and any package requested
+with {cmd:github()}. The installed copy is overwritten in place, not uninstalled
+first, so if the reinstall fails (no network, a source that has moved) the copy
+you had still works.
 
 {phang}
-{cmdab:near:est} widens the search: after looking for a package of that name and
-for a package whose description mentions that command, {cmd:usepackage} will also
-offer the closest name it saw in the catalogue. Because that match is a guess, it
-is always offered for confirmation, never installed silently.
+{cmdab:near:est} widens the search: when neither a package of that name nor one
+whose description mentions that command is found, {cmd:usepackage} offers the
+first package that {cmd:net search} returned for the word. That match is a guess,
+so it asks first, unless {opt noconfirm} is given.
 
 {phang}
 {cmd:from(}{it:url}{cmd:)} installs from a net source directly and skips
@@ -152,8 +157,9 @@ in memory would be lost") before fetching anything, just as {helpb use} would;
 unsaved, so a second {cmd:useit} in a row needs {cmd:clear}.
 
 {phang}
-{cmdab:br:anch(}{it:name}{cmd:)} pins the branch. By default {cmd:main} is tried
-first, then {cmd:master}.
+{cmdab:br:anch(}{it:name}{cmd:)} names the branch to try first. If nothing is
+found there, {cmd:main} and then {cmd:master} are tried. An install and a data
+download both show the branch they used.
 
 {phang}
 {cmd:scan(}{it:filename}{cmd:)} reads a do-file and lists the commands in it that
@@ -172,9 +178,10 @@ such as {cmd:by ...:} is not looked at.
 Stata splits a package's contents in two. {it:Installation files} are copied onto
 your adopath by {helpb net install}. {it:Ancillary files} are not: they arrive
 only with {helpb net get}, and they are saved in the {bf:current directory}. Which is
-which is decided purely by extension: {cmd:.ado}, {cmd:.sthlp}, {cmd:.mata},
+which is decided by extension: {cmd:.ado}, {cmd:.sthlp}, {cmd:.mata},
 {cmd:.py} and friends are installed; {cmd:.do}, {cmd:.dta}, {cmd:.csv},
-{cmd:.xlsx}, {cmd:.html}, {cmd:.js} are ancillary.
+{cmd:.xlsx}, {cmd:.html}, {cmd:.js} are ancillary. A file marked with a capital
+{cmd:F} in the package file is always installed.
 
 {p 4 4 2}
 This is why {cmd:findit spmap} offers two separate links, and why
@@ -184,12 +191,16 @@ This is why {cmd:findit spmap} offers two separate links, and why
 {p 4 4 2}
 {cmd:usepackage} fetches ancillary files {bf:by default}, on the view that if a
 package author shipped worked examples you probably want them. It says how many
-arrived. Specify {opt noancillary} to skip them, in which case it reports how
-many exist and how to get them later:
+the package lists. Specify {opt noancillary} to skip them, in which case it
+reports how many exist and how to get them later:
 
 {p 8 8 2}{cmd:. usepackage flowbca, noancillary}{p_end}
 {p 8 8 2}{cmd:      26 ancillary file(s) available; noancillary specified, so they were not fetched}{p_end}
 {p 8 8 2}{cmd:      to get them later: net get st0535}{p_end}
+
+{p 4 4 2}
+In a new session, {cmd:net get} needs the address too:
+{cmd:net get st0535, from("http://www.stata-journal.com/software/sj18-3")}.
 
 {p 4 4 2}
 {opt noancillary} is worth reaching for when you are installing into a working
@@ -214,7 +225,7 @@ All of these are accepted:
 {p 8 8 2}{cmd:. usepackage mypkg, github("https://github.com/owner/repo")}     // pasted URL{p_end}
 {p 8 8 2}{cmd:. usepackage mypkg, github("https://github.com/owner/repo/tree/main")}{p_end}
 {p 8 8 2}{cmd:. usepackage mypkg, github("owner/repo.git")}{p_end}
-{p 8 8 2}{cmd:. usepackage mypkg, github("owner/repo#dev")}                    // pin a branch{p_end}
+{p 8 8 2}{cmd:. usepackage mypkg, github("owner/repo#dev")}                    // try this branch first{p_end}
 {p 8 8 2}{cmd:. usepackage mypkg, github("owner/repo:ado")}                    // files live in ado/{p_end}
 
 {p 4 4 2}
@@ -229,7 +240,6 @@ You usually remember the command, not which repository it is in. Give
 
 {p 8 8 2}{cmd:. usepackage editanything, github("ericabooth")}{p_end}
 {p 8 8 2}{cmd:      searching repositories owned by ericabooth}{p_end}
-{p 8 8 2}{cmd:      14 repositor(ies) listed; narrowing by name}{p_end}
 {p 8 8 2}{cmd:      matched ericabooth/EditAnything-stata-public in owner ericabooth}{p_end}
 
 {p 4 4 2}
@@ -240,10 +250,10 @@ narrows by name before probing anything: an exactly matching repository name
 first, then names beginning with the package name, then names containing it.
 
 {p 4 4 2}
-Whether you are asked depends on one distinction: a repository that contains a
-{it:pkgname}{cmd:.pkg} was set up by its author to ship the package, which is
-direct evidence rather than resemblance, so it installs. A repository whose name merely
-looks right but has no matching {cmd:.pkg} is offered for confirmation.
+A repository that contains {it:pkgname}{cmd:.pkg} was set up by its author to ship
+the package, so it installs. A repository whose name looks right but has no
+{it:pkgname}{cmd:.pkg} cannot be installed under that name; list what it ships
+with {cmd:usepackage *, github("}{it:owner/repo}{cmd:")}.
 
 {title:Listing what an account (or a repository) ships}
 
@@ -254,21 +264,23 @@ catalogue rather than an install:
 {p 8 8 2}{cmd:. usepackage, github("ericabooth")}{p_end}
 {p 8 8 2}{cmd:. usepackage *, github("ericabooth")}     // the same thing{p_end}
 
-{p 8 8 2}{cmd:      14 repositor(ies); checking each for a stata.toc...}{p_end}
-{p 8 8 2}{cmd:      --------------------------------------------------------}{p_end}
+{p 8 8 2}{cmd:      --------------------------------------------------------------}{p_end}
 {p 8 8 2}{cmd:      package          repository                      branch}{p_end}
-{p 8 8 2}{cmd:      --------------------------------------------------------}{p_end}
+{p 8 8 2}{cmd:      --------------------------------------------------------------}{p_end}
 {p 8 8 2}{cmd:      driveuse         driveuse-stata-public            main}{p_end}
 {p 8 8 2}{cmd:      editanything     EditAnything-stata-public        main}{p_end}
 {p 8 8 2}{cmd:      sparkta2         sparkta2-stata-public            main}{p_end}
-{p 8 8 2}{cmd:      --------------------------------------------------------}{p_end}
-{p 8 8 2}{cmd:      5 package(s) in 5 repositor(ies); 9 have no stata.toc}{p_end}
+{p 8 8 2}{cmd:      ...}{p_end}
+{p 8 8 2}{cmd:      --------------------------------------------------------------}{p_end}
 
 {p 4 4 2}
 The package names come from each repository's {cmd:stata.toc}, which is what
-{cmd:net install} itself reads, so the list is what is genuinely installable
-rather than a guess from file names. Repositories with no {cmd:stata.toc} are
-counted but not listed. Point it at one repository instead to see just that:
+{cmd:net install} itself reads, not from file names. The listing looks for
+{cmd:stata.toc} at the top of each repository and in {cmd:ado/}. An install also
+looks in {cmd:src/}, {cmd:stata/} and {cmd:code/}, so a package kept in one of
+those three folders can be installed although the listing does not show it.
+Repositories with no {cmd:stata.toc} are counted but not listed. Point it at one
+repository instead to see just that:
 
 {p 8 8 2}{cmd:. usepackage *, github("ericabooth/sparkta2-stata-public")}{p_end}
 
@@ -277,7 +289,7 @@ counted but not listed. Point it at one repository instead to see just that:
 
 {p 4 4 2}
 If you keep packages on GitHub, name the accounts once and stop typing
-{cmd:github()} at all. Put this in {helpb profile.do}:
+{cmd:github()} at all. Put this in {helpb profile:profile.do}:
 
 {p 8 8 2}{cmd:global usepackage_github "ericabooth yourorg"}{p_end}
 
@@ -295,7 +307,7 @@ for in those accounts, in order, before {cmd:usepackage} reports it as not found
 {cmd:ghowner()} does the same for one call without setting the global. Both mean
 a single mixed list can span SSC, the Stata Journal, and your own repositories:
 
-{p 8 8 2}{cmd:. usepackage fre editanything sparkta2}{p_end}
+{p 8 8 2}{cmd:. usepackage fre dropmiss editanything sparkta2}{p_end}
 
 
 {marker data}{title:GitHub data}
@@ -307,9 +319,11 @@ package. {cmd:data()} fetches it. Name the files you want:
 {p 8 8 2}{cmd:. usepackage, data("datasets/gdp") files("data/gdp.csv") useit}{p_end}
 
 {p 4 4 2}
-or name none and {cmd:usepackage} lists every {cmd:.dta}, {cmd:.csv},
-{cmd:.tsv}, {cmd:.xlsx} and {cmd:.txt} it can see and asks before downloading in
-bulk. {cmd:useit} loads the result when exactly one file was fetched, choosing
+or name none and {cmd:usepackage} finds every {cmd:.dta}, {cmd:.csv},
+{cmd:.tsv}, {cmd:.xlsx}, {cmd:.xls} and {cmd:.txt} file, prints the first 20
+names and the total, and asks before downloading them all. {opt noconfirm}
+downloads them without asking; a batch run without it downloads nothing.
+{cmd:useit} loads the result when exactly one file was fetched, choosing
 {helpb use}, {helpb import delimited} or {helpb import excel} by extension. It
 replaces the data in memory, so it stops with error 4 if they have unsaved
 changes; add {cmd:clear} to allow it. Delimited files are read with
@@ -390,13 +404,15 @@ across SSC, the Journal, and GitHub, or when you need data.
 
 {p 4 4 2}
 {bf:A personal copy can mask a package.} An {cmd:.ado} in your PERSONAL
-directory takes precedence over anything {cmd:net install} writes to PLUS, so you can install
-a package and still run the old code. When the command it finds is a PERSONAL
-copy, {cmd:usepackage} says so instead of quietly reporting success.
+directory takes precedence over anything {cmd:net install} writes to PLUS, so you
+can install a package and still run the old code. When the name you ask for
+already resolves to a PERSONAL copy, {cmd:usepackage} says so and installs
+nothing. It does not make this check with {opt update} or {cmd:github()}; run
+{helpb which} after those.
 
 {p 4 4 2}
 {bf:Searching is chatty in a log.} Finding non-SSC packages means calling
-{helpb net##search_options:net search}, which writes its raw catalogue to any
+{helpb net_search:net search}, which writes its raw catalogue to any
 open log even when run quietly. {cmd:usepackage} pauses every open log for the
 length of the search and resumes it afterwards, so your log files stay clean.
 The one place it cannot do that is the log of a batch run
@@ -524,6 +540,7 @@ package, {cmd:ssc install} is shorter.
 route ({it:packages}, {cmd:github()}, {cmd:data()}) stores these
 results, so the guard below works after any of them. A failed {cmd:github()}
 install or data file adds to {cmd:r(nfail)}; the command itself still returns 0.
+A {cmd:data()} repository that cannot be reached stops with error 601.
 
 {pstd}So a do-file can stop rather than fail obscurely later:
 

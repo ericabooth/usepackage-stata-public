@@ -82,7 +82,7 @@ usepackage applyvarlabels, github("ericabooth/applyvarlabels-stata-public")
 * all of these forms are accepted:
 *   github("owner/repo")                      plain
 *   github("https://github.com/owner/repo")   pasted URL
-*   github("owner/repo#dev")                  pin a branch
+*   github("owner/repo#dev")                  try this branch first
 *   github("owner/repo:ado")                  files live in ado/
 
 
