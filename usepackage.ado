@@ -791,8 +791,8 @@ program define _up_github, rclass
 
     * Accept owner/repo, owner/repo#branch, owner/repo:subdir, a pasted URL, or
     * a bare owner.  STRIP THE URL FIRST: "https://github.com/..." contains a
-    * colon of its own, so splitting on ":" before removing the scheme leaves
-    * r == "https" (and that is exactly what it used to do).
+    * colon of its own, so splitting on ":" before removing the scheme would
+    * leave r == "https".
     local r `"`repo'"'
     local sub ""
 
