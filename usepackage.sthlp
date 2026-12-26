@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 2.0.3  14nov2026}{...}
+{* *! version 2.0.4  25dec2026}{...}
 {vieweralsosee "[R] net" "help net"}{...}
 {vieweralsosee "[R] ssc" "help ssc"}{...}
 {vieweralsosee "[R] search" "help search"}{...}
@@ -15,7 +15,7 @@
 {viewerjumpto "Stored results" "usepackage##results"}{...}
 {viewerjumpto "Author" "usepackage##author"}{...}
 {hline}
-help for {hi:usepackage}{right:v 2.0.3}
+help for {hi:usepackage}{right:v 2.0.4}
 {hline}
 
 {title:Title}
@@ -196,11 +196,11 @@ reports how many exist and how to get them later:
 
 {p 8 8 2}{cmd:. usepackage flowbca, noancillary}{p_end}
 {p 8 8 2}{cmd:      26 ancillary file(s) available; noancillary specified, so they were not fetched}{p_end}
-{p 8 8 2}{cmd:      to get them later: net get st0535}{p_end}
+{p 8 8 2}{cmd:      to get them later:}{p_end}
+{p 8 8 2}{cmd:          net get st0535, from("http://www.stata-journal.com/software/sj18-3")}{p_end}
 
 {p 4 4 2}
-In a new session, {cmd:net get} needs the address too:
-{cmd:net get st0535, from("http://www.stata-journal.com/software/sj18-3")}.
+For a package from SSC the command is {cmd:ssc install} {it:pkg}{cmd:, all replace}.
 
 {p 4 4 2}
 {opt noancillary} is worth reaching for when you are installing into a working
@@ -276,9 +276,8 @@ catalogue rather than an install:
 {p 4 4 2}
 The package names come from each repository's {cmd:stata.toc}, which is what
 {cmd:net install} itself reads, not from file names. The listing looks for
-{cmd:stata.toc} at the top of each repository and in {cmd:ado/}. An install also
-looks in {cmd:src/}, {cmd:stata/} and {cmd:code/}, so a package kept in one of
-those three folders can be installed although the listing does not show it.
+{cmd:stata.toc} where an install does: at the top of each repository and in
+{cmd:ado/}, {cmd:src/}, {cmd:stata/} and {cmd:code/}.
 Repositories with no {cmd:stata.toc} are counted but not listed. Point it at one
 repository instead to see just that:
 
@@ -407,8 +406,8 @@ across SSC, the Journal, and GitHub, or when you need data.
 directory takes precedence over anything {cmd:net install} writes to PLUS, so you
 can install a package and still run the old code. When the name you ask for
 already resolves to a PERSONAL copy, {cmd:usepackage} says so and installs
-nothing. It does not make this check with {opt update} or {cmd:github()}; run
-{helpb which} after those.
+nothing. With {opt update} or {cmd:github()} it installs the package and then
+prints the same note.
 
 {p 4 4 2}
 {bf:Searching is chatty in a log.} Finding non-SSC packages means calling

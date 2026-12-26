@@ -71,8 +71,8 @@ matches unattended.
 **It tells you when the copy in use is a personal one.** An `.ado` in your
 PERSONAL directory takes precedence over anything `net install` writes to PLUS.
 When the name you ask for already resolves to a PERSONAL copy, `usepackage` says
-so and installs nothing. It does not make this check with `update` or
-`github()`; run `which` after those.
+so and installs nothing. With `update` or `github()` it installs the package and
+then prints the same note.
 
 ## Ancillary files
 
@@ -102,11 +102,11 @@ data. It prints what you skipped and how to get it later:
 ```stata
 . usepackage flowbca, noconfirm noancillary
       26 ancillary file(s) available; noancillary specified, so they were not fetched
-      to get them later: net get st0535
+      to get them later:
+          net get st0535, from("http://www.stata-journal.com/software/sj18-3")
 ```
 
-In a new session, `net get` needs the address too:
-`net get st0535, from("http://www.stata-journal.com/software/sj18-3")`.
+For a package from SSC the command is `ssc install <pkg>, all replace`.
 
 ## Packages on GitHub
 
@@ -164,10 +164,8 @@ Leave the package name off (or give `*`) and `github()` becomes a catalogue:
 ```
 
 Package names come from each repo's `stata.toc` (the same file `net install`
-reads), not from file names. The listing looks for `stata.toc` at the top of each
-repo and in `ado/`. An install also looks in `src/`, `stata/` and `code/`, so a
-package kept in one of those three folders can be installed although the listing
-does not show it. Point it at a single repo to see just that one:
+reads), not from file names. The listing looks for `stata.toc` where an install
+does: at the top of each repo and in `ado/`, `src/`, `stata/` and `code/`. Point it at a single repo to see just that one:
 
 ```stata
 usepackage *, github("ericabooth/sparkta2-stata-public")
@@ -362,6 +360,7 @@ searching an account also uses the GitHub API (60 requests an hour).
 
 ## Changelog
 
+- **2.0.4** (2026-12-25): after every install, `usepackage` names a PERSONAL copy that takes precedence over the installed one. With `noancillary`, it prints the full command that fetches the ancillary files later. `github(owner)` installs only from a repository that contains `<pkg>.pkg`, and otherwise prints the command that lists what the repository ships. The account listing also reads `stata.toc` in `src/`, `stata/` and `code/`.
 - **2.0.3** (2026-11-14): reinstalling a package keeps one entry in `stata.trk`, so `ado uninstall` works afterwards.
 - **2.0.2** (2026-11-09): `update` keeps the working copy until the new one is installed. `useit` needs `clear` when the data in memory have unsaved changes. `dryrun` counts an inferred match under `r(ndefer)` unless `noconfirm` is given, as a batch run does. `scan()` skips programs the file defines, Mata keywords, and continuation lines. `github(owner)` reads every page of the repository list. A bare `usepackage` prints the syntax.
 - **2.0.1** (2026-11-09): `github()` and `data()` store the same `r()` results as the package route. `data()` creates `into()`, including nested folders, and a leading `~` in `into()` is expanded.

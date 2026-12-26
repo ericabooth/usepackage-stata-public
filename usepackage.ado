@@ -1,9 +1,13 @@
 *!  usepackage.ado -- find, verify, and install the user-written packages (and data) a do-file needs
 *!  Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
-*!  v 2.0.3   14nov2026
+*!  v 2.0.4   25dec2026
 *!
 *
 *  Versions
+*    2.0.4  25dec2026  names a PERSONAL copy that takes precedence after every
+*                      install; the ancillary hint gives a full command;
+*                      github(owner) installs only from a repository that has
+*                      <pkg>.pkg; the listing also reads src/, stata/, code/
 *    2.0.3  14nov2026  reinstalling a package keeps one entry in stata.trk
 *    2.0.2  09nov2026  update keeps the working copy until the new one is
 *                      installed; useit takes clear; dryrun counts inferred
@@ -339,6 +343,19 @@ end
 
 
 *==========================================================================
+*  _up_shadownote : after an install, say so when a PERSONAL copy still wins
+*==========================================================================
+program define _up_shadownote
+    args name
+    _up_status `name'
+    if `"`r(shadow)'"' == "" exit 0
+    di as text "      {bf:note:} a PERSONAL copy takes precedence over what was installed:"
+    di as text `"            `r(shadow)'"'
+    di as text `"            {stata "which `name'":which `name'} to inspect"'
+end
+
+
+*==========================================================================
 *  _up_describe : split a package's files into installation vs ancillary
 *==========================================================================
 program define _up_describe, rclass
@@ -430,7 +447,15 @@ program define _up_report_anc, rclass
     if "`noancillary'" != "" {
         di as text "      `nanc' ancillary file(s) available; " ///
                    "{bf:noancillary} specified, so they were not fetched"
-        di as text `"      to get them later: {stata "net get `pkg'":net get `pkg'}"'
+        *-- -net get- alone looks at the current net location, so give the
+        *-- address; -ssc- has no get, and its -all- fetches the same files
+        di as text "      to get them later:"
+        if `"`from'"' != "" {
+            di as text `"          {stata "net get `pkg', from(`from')":net get `pkg', from("`from'")}"'
+        }
+        else {
+            di as text `"          {stata "ssc install `pkg', all replace":ssc install `pkg', all replace}"'
+        }
     }
     else {
         di as text "      + `nanc' ancillary file(s) fetched into the current directory"
@@ -462,6 +487,7 @@ program define _up_netinstall, rclass
     if _rc == 0 {
         di as text "      installed from " as result `"`from'"'
         _up_report_anc `pkg', from(`"`from'"') `noancillary'
+        _up_shadownote `pkg'
         return scalar ok = 1
     }
     else {
@@ -497,6 +523,7 @@ program define _up_try, rclass
         if _rc == 0 {
             di as text "      installed from " as result "SSC"
             _up_report_anc `pkg', `noancillary'
+            _up_shadownote `pkg'
             return scalar ok = 1
             exit 0
         }
@@ -596,6 +623,7 @@ program define _up_try, rclass
             di as text "      installed near match " as result "`cand'" as text " for `pkg'"
         }
         _up_report_anc `cand', from(`"`candfm'"') `noancillary'
+        _up_shadownote `pkg'
         return scalar ok = 1
     }
     else {
@@ -840,25 +868,13 @@ program define _up_github, rclass
         local declared = r(declared)
         di as text "      matched " as result "`r'" as text " in owner " as result "`repo'"
         if `declared' == 0 {
-            *-- the repo name merely resembles the package: confirm
-            if "`dryrun'" == "" & "`c(mode)'" == "batch" {
-                di as text "      that repo does not ship a `pkg'.pkg, so the match is a guess;"
-                di as text "      batch run, so nothing installed.  Name it exactly with"
-                di as text "      github(`r') if it is right."
-                return scalar ok = 0
-                exit 0
-            }
-            else if "`dryrun'" == "" {
-                di as text "      no `pkg'.pkg in that repo, so this is a guess. install? (y/n) " ///
-                    _request(_upgha)
-                local a = lower(trim("$_upgha"))
-                global _upgha ""
-                if "`a'" != "y" & "`a'" != "yes" {
-                    di as text "      skipped."
-                    return scalar ok = 0
-                    exit 0
-                }
-            }
+            *-- only the repo name resembles the package: without a
+            *-- <pkg>.pkg there is nothing -net install- could install
+            di as text "      that repository has no `pkg'.pkg, so `pkg' cannot be installed"
+            di as text "      from it.  List what it ships with:"
+            di as text "          {bf:usepackage *, github(`r')}"
+            return scalar ok = 0
+            exit 0
         }
         _up_netinstall `pkg', from(`"`found'"') `noancillary' `dryrun' `update'
         return scalar ok = r(ok)
@@ -1138,7 +1154,12 @@ program define _up_ghreadtoc, rclass
     foreach br in `branch' main master {
         if !strpos(" `tried' ", " `br' ") & `gotit' == 0 {
             local tried "`tried' `br'"
-            foreach sd in "" "ado/" {
+            *-- the folders an install looks in.  In an account listing the
+            *-- default branch is known, so the other branches get the short
+            *-- list and a repository without a stata.toc costs few requests
+            local sds `""" "ado/" "src/" "stata/" "code/""'
+            if "`branch'" != "" & "`br'" != "`branch'" local sds `""" "ado/""'
+            foreach sd of local sds {
                 if `gotit' == 0 {
                     local base "https://raw.githubusercontent.com/`repo'/`br'/`sd'"
                     tempfile toc
@@ -1182,8 +1203,8 @@ end
 *  Lists the owner's repositories against the ordinary API (60/hour; one
 *  request per 100 repositories), not the code-search API (about 10/minute), then narrows by name
 *  before probing anything.  A repository that actually contains <pkg>.pkg is
-*  treated as declared -- that is proof, not a guess -- while a repository whose
-*  name merely resembles the package is offered for confirmation.
+*  treated as declared; one whose name merely resembles the package is reported
+*  to the user but never installed from.
 *==========================================================================
 program define _up_ghsearch, rclass
     syntax , owner(string) pkg(string) [ branch(string) ]
