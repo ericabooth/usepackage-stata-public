@@ -362,10 +362,9 @@ searching an account also uses the GitHub API (60 requests an hour).
 
 ## Changelog
 
+- **2.0.7** (2026-12-27): before an ancillary file replaces a file of yours, `usepackage` keeps the dated copy whatever way the package file is written (tabs, names with blanks, names in capitals). `branch()` is used when the branch exists and has the file in `files()`, with or without a README.
 - **2.0.6** (2026-12-27): the name `*` is accepted only with `github()`, where it lists what an account or a repository contains.
 - **2.0.5** (2026-12-27): `usepackage` keeps a dated copy of a file of yours when an ancillary or data file of the same name replaces it, and it says so when SSC cannot be reached.
-
-
 - **2.0.4** (2026-12-25): after every install, `usepackage` names a PERSONAL copy that takes precedence over the installed one. With `noancillary`, it prints the full command that fetches the ancillary files later. `github(owner)` installs only from a repository that contains `<pkg>.pkg`, and otherwise prints the command that lists what the repository contains. The account listing also reads `stata.toc` in `src/`, `stata/` and `code/`.
 - **2.0.3** (2026-11-14): reinstalling a package keeps one entry in `stata.trk`, so `ado uninstall` works afterwards.
 - **2.0.2** (2026-11-09): `update` keeps the working copy until the new one is installed. `useit` needs `clear` when the data in memory have unsaved changes. `dryrun` counts an inferred match under `r(ndefer)` unless `noconfirm` is given, as a batch run does. `scan()` skips programs the file defines, Mata keywords, and continuation lines. `github(owner)` reads every page of the repository list. A bare `usepackage` prints the syntax.

@@ -1,9 +1,12 @@
 *!  usepackage.ado -- find, verify, and install the user-written packages (and data) a do-file needs
 *!  Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
-*!  v 2.0.6   27dec2026
+*!  v 2.0.7   27dec2026
 *!
 *
 *  Versions
+*    2.0.7  27dec2026  reads package files that use tabs, names with blanks, and
+*                      names in capitals when it keeps copies of your files; data() uses
+*                      branch() when the branch has the first requested file
 *    2.0.6  27dec2026  the name * is accepted only with github()
 *    2.0.5  27dec2026  keeps a dated copy of a file of yours when a data or
 *                      ancillary file of the same name replaces it; says so when
@@ -385,7 +388,7 @@ program define _up_describe, rclass
     *-- recognised ado-type extension is copied to the adopath by
     *-- -net install-, everything else (.do, .dta, .csv, .xlsx, .html, .zip,
     *-- .js ...) is ancillary and only arrives with -net get-.
-    local instext "ado sthlp hlp ihlp mata mlib mo dlg idlg class scheme style py maint key mnu jar plugin stbcal"
+    local instext "ado sthlp hlp ihlp mata mlib mo dlg idlg class scheme style py maint key mnu jar plugin stbcal png"
 
     local ilist ""
     local alist ""
@@ -398,7 +401,7 @@ program define _up_describe, rclass
     }
     else {
         local L = lower(substr("`pkg'", 1, 1))
-        local url "http://fmwww.bc.edu/repec/bocode/`L'/`pkg'.pkg"
+        local url "http://fmwww.bc.edu/repec/bocode/`L'/`=lower("`pkg'")'.pkg"
     }
 
     tempfile pk
@@ -416,14 +419,19 @@ program define _up_describe, rclass
     }
     file read `fh' line
     while r(eof) == 0 {
-        *-- manifest file lines start with f/F (install) or g/G (ancillary)
+        *-- manifest file lines start with f/F (install) or g/G (ancillary);
+        *-- a tab may stand between the letter and the name
+        local line : subinstr local line "`=char(9)'" " ", all
         if regexm(`"`line'"', "^[fFgG] +(.+)$") {
             local fn = trim(regexs(1))
             local lead = substr(trim(`"`line'"'), 1, 1)
             *-- keep just the file name; manifests may carry ../dir/ prefixes
             local stub = "`fn'"
             if strpos("`stub'", "/") local stub = substr("`stub'", strrpos("`stub'", "/") + 1, .)
-            local ext = lower(substr("`stub'", strrpos("`stub'", ".") + 1, .))
+            *-- Stata saves the file under a lower-case name, and an extension
+            *-- in capitals (X.ADO) makes it an ancillary file
+            local ext = substr("`stub'", strrpos("`stub'", ".") + 1, .)
+            local stub = lower("`stub'")
             *-- F and g lines are installed whatever the extension
             if inlist("`lead'", "F", "g", "G") {
                 local ilist `"`ilist' `stub'"'
@@ -432,7 +440,7 @@ program define _up_describe, rclass
                 local ilist `"`ilist' `stub'"'
             }
             else {
-                local alist `"`alist' `stub'"'
+                local alist `"`alist' `"`stub'"'"'
             }
         }
         file read `fh' line
@@ -1470,22 +1478,27 @@ program define _up_data, rclass
 
     di as text _n "{bf:usepackage}: data from " as result "`r'"
 
-    *-- which branch is live?
+    *-- which branch is live?  Settle the branch that branch() names before
+    *-- main and master: it may have no README, so look for the first
+    *-- requested file too, and then ask the API
     local usebr ""
-    foreach br in `branch' main master {
-        if "`usebr'" != "" continue
-        _up_urlok "https://raw.githubusercontent.com/`r'/`br'/README.md"
-        if r(ok) {
-            local usebr "`br'"
+    local f1 : word 1 of `files'
+    local f1 : subinstr local f1 " " "%20", all
+    foreach brs in "`branch'" "main master" {
+        foreach br of local brs {
+            foreach f in README.md `"`f1'"' {
+                if "`usebr'" == "" & `"`f'"' != "" {
+                    _up_urlok "https://raw.githubusercontent.com/`r'/`br'/`f'"
+                    if r(ok) local usebr "`br'"
+                }
+            }
         }
-    }
-    if "`usebr'" == "" {
-        * no README is fine -- fall back to whichever branch the API knows
-        foreach br in `branch' main master {
-            if "`usebr'" != "" continue
-            tempfile probe
-            capture qui copy "https://api.github.com/repos/`r'/git/trees/`br'" "`probe'", replace
-            if _rc == 0 local usebr "`br'"
+        foreach br of local brs {
+            if "`usebr'" == "" {
+                tempfile probe
+                capture qui copy "https://api.github.com/repos/`r'/git/trees/`br'" "`probe'", replace
+                if _rc == 0 local usebr "`br'"
+            }
         }
     }
     if "`usebr'" == "" {
@@ -2026,6 +2039,8 @@ end
 *==========================================================================
 program define _up_isbuiltin
     args name
+    * which does not know these official commands (browse: not in console Stata)
+    if inlist("`name'", "window", "win", "browse", "brow", "br") exit 0
     * a built-in has a help entry but no .ado on the adopath
     capture qui findfile `name'.ado
     if _rc == 0 exit 1

@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 2.0.6  27dec2026}{...}
+{* *! version 2.0.7  27dec2026}{...}
 {vieweralsosee "[R] net" "help net"}{...}
 {vieweralsosee "[R] ssc" "help ssc"}{...}
 {vieweralsosee "[R] search" "help search"}{...}
@@ -15,7 +15,7 @@
 {viewerjumpto "Stored results" "usepackage##results"}{...}
 {viewerjumpto "Author" "usepackage##author"}{...}
 {hline}
-help for {hi:usepackage}{right:v 2.0.6}
+help for {hi:usepackage}{right:v 2.0.7}
 {hline}
 
 {title:Title}
