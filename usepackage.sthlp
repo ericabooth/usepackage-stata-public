@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 2.0.5  27dec2026}{...}
+{* *! version 2.0.6  27dec2026}{...}
 {vieweralsosee "[R] net" "help net"}{...}
 {vieweralsosee "[R] ssc" "help ssc"}{...}
 {vieweralsosee "[R] search" "help search"}{...}
@@ -15,7 +15,7 @@
 {viewerjumpto "Stored results" "usepackage##results"}{...}
 {viewerjumpto "Author" "usepackage##author"}{...}
 {hline}
-help for {hi:usepackage}{right:v 2.0.5}
+help for {hi:usepackage}{right:v 2.0.6}
 {hline}
 
 {title:Title}
@@ -42,6 +42,9 @@ help for {hi:usepackage}{right:v 2.0.5}
 {p 8 15 2}
 {cmd:usepackage} {cmd:,} {cmd:data(}{it:owner/repo}{cmd:)}
 [{cmd:files(}{it:filelist}{cmd:)} {it:options}]
+
+{p 8 15 2}
+{cmd:usepackage} {cmd:,} {cmd:scan(}{it:filename}{cmd:)}
 
 {synoptset 24 tabbed}{...}
 {synopthdr}
@@ -399,7 +402,7 @@ resolution; ancillary files; data{p_end}
 parsing, requirements files, required Stata version{p_end}
 
 {p 4 4 2}
-{bf:github} by E. F. Haghish ({it:Stata Journal} 20(4):931-951, 2020) is the
+{bf:github} by E. F. Haghish ({it:Stata Journal} 20(4):931-951, 2020) is
 a third command. It manages packages that are hosted on GitHub
 (release tags, author-declared dependency chains, update checks, {cmd:uninstall},
 building packages). It works entirely through the GitHub API, including the

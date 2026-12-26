@@ -1,9 +1,10 @@
 *!  usepackage.ado -- find, verify, and install the user-written packages (and data) a do-file needs
 *!  Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
-*!  v 2.0.5   27dec2026
+*!  v 2.0.6   27dec2026
 *!
 *
 *  Versions
+*    2.0.6  27dec2026  the name * is accepted only with github()
 *    2.0.5  27dec2026  keeps a dated copy of a file of yours when a data or
 *                      ancillary file of the same name replaces it; says so when
 *                      SSC cannot be reached
@@ -144,6 +145,10 @@ program define usepackage, rclass
                 }
             }
         }
+    }
+    else if strpos("`pkgs'", "*") {
+        di as error "{bf:*} lists an account or a repository; add {bf:github(}{it:owner}{bf:)}"
+        exit 198
     }
     else if "`pkgs'" != "" {
         local didpkg 1
@@ -1834,7 +1839,7 @@ program define _up_useit
     if "`useit'" == "" exit 0
     local nf : word count `got'
     if `nf' != 1 {
-        di as text "      {bf:use} ignored: `nf' files fetched, so none was loaded"
+        di as text "      {bf:useit} ignored: `nf' files fetched, so none was loaded"
         exit 0
     }
     local f : word 1 of `got'
@@ -1850,7 +1855,7 @@ program define _up_useit
         import excel `"`into'/`f'"', clear firstrow
     }
     else {
-        di as text "      {bf:use} ignored: don't know how to read .`ext'"
+        di as text "      {bf:useit} ignored: don't know how to read .`ext'"
         exit 0
     }
     di as text "      loaded " as result "`f'" as text " (" _N " obs, " c(k) " vars)"

@@ -362,6 +362,7 @@ searching an account also uses the GitHub API (60 requests an hour).
 
 ## Changelog
 
+- **2.0.6** (2026-12-27): the name `*` is accepted only with `github()`, where it lists what an account or a repository contains.
 - **2.0.5** (2026-12-27): `usepackage` keeps a dated copy of a file of yours when an ancillary or data file of the same name replaces it, and it says so when SSC cannot be reached.
 
 
