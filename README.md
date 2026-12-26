@@ -1,6 +1,6 @@
 # usepackage
 
-**Find, verify, and install the user-written packages (and now the data) that a Stata do-file needs.**
+**Find and install the community-contributed packages and data files that a Stata do-file needs.**
 
 `usepackage` takes the list of packages the do-file needs and makes sure they are there:
 
