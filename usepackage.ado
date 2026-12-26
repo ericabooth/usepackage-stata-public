@@ -1,9 +1,12 @@
 *!  usepackage.ado -- find, verify, and install the user-written packages (and data) a do-file needs
 *!  Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
-*!  v 2.0.4   25dec2026
+*!  v 2.0.5   27dec2026
 *!
 *
 *  Versions
+*    2.0.5  27dec2026  keeps a dated copy of a file of yours when a data or
+*                      ancillary file of the same name replaces it; says so when
+*                      SSC cannot be reached
 *    2.0.4  25dec2026  names a PERSONAL copy that takes precedence after every
 *                      install; the ancillary hint gives a full command;
 *                      github(owner) installs only from a repository that has
@@ -52,6 +55,13 @@ program define usepackage, rclass
         di as text "    usepackage, data({it:owner/repo}) [files() into() useit clear]"
         di as text "    usepackage, scan({it:filename})"
         di as text `"see {help usepackage}"'
+    }
+
+    *-- package names are letters, digits, _, - and .; anything else stops here
+    if !regexm(`"`macval(pkgs)'"', "^[A-Za-z0-9_. *-]*$") {
+        di as error `"usepackage: `macval(pkgs)' is not a list of package names"'
+        di as error "(give names separated by spaces, without quotation marks or commas)"
+        exit 198
     }
 
     *-- useit replaces the data in memory: refuse before fetching anything
@@ -370,7 +380,7 @@ program define _up_describe, rclass
     *-- recognised ado-type extension is copied to the adopath by
     *-- -net install-, everything else (.do, .dta, .csv, .xlsx, .html, .zip,
     *-- .js ...) is ancillary and only arrives with -net get-.
-    local instext "ado sthlp hlp ihlp mata mlib mo dlg idlg class scheme style py maint key"
+    local instext "ado sthlp hlp ihlp mata mlib mo dlg idlg class scheme style py maint key mnu jar plugin stbcal"
 
     local ilist ""
     local alist ""
@@ -409,8 +419,9 @@ program define _up_describe, rclass
             local stub = "`fn'"
             if strpos("`stub'", "/") local stub = substr("`stub'", strrpos("`stub'", "/") + 1, .)
             local ext = lower(substr("`stub'", strrpos("`stub'", ".") + 1, .))
-            if "`lead'" == "g" | "`lead'" == "G" {
-                local alist `"`alist' `stub'"'
+            *-- F and g lines are installed whatever the extension
+            if inlist("`lead'", "F", "g", "G") {
+                local ilist `"`ilist' `stub'"'
             }
             else if strpos(" `instext' ", " `ext' ") {
                 local ilist `"`ilist' `stub'"'
@@ -464,6 +475,84 @@ end
 
 
 *==========================================================================
+*  _up_hold : before an install that fetches ancillary files, copy every file
+*  in the current directory that has the name of one of them
+*  _up_settle : afterwards, name the copies of files that were replaced and
+*  erase the copies of files that did not change
+*==========================================================================
+program define _up_hold, rclass
+    syntax anything(name=pkg) [, from(string) ]
+    return local held ""
+    _up_describe `pkg', from(`"`from'"')
+    if r(ok) == 0 exit 0
+    local anc `"`r(ancfiles)'"'
+    local held ""
+    foreach f of local anc {
+        capture confirm file `"`f'"'
+        if _rc == 0 {
+            _up_earlier `"`f'"'
+            quietly copy `"`f'"' `"`r(name)'"'
+            local held `"`held' `"`f'"' `"`r(name)'"'"'
+        }
+    }
+    return local held `"`held'"'
+end
+
+program define _up_settle
+    args held
+    while `"`held'"' != "" {
+        gettoken f held : held
+        gettoken k held : held
+        capture confirm file `"`f'"'
+        if _rc {
+            quietly copy `"`k'"' `"`f'"'
+            erase `"`k'"'
+            continue
+        }
+        _up_same `"`f'"' `"`k'"'
+        if r(same) erase `"`k'"'
+        else _up_saykept `"`f'"' `"`k'"'
+    }
+end
+
+program define _up_saykept
+    args f k
+    di as text "      {bf:note:} " as result `"`f'"' as text " was replaced; your earlier file is saved as"
+    di as text `"            `k'"'
+end
+
+* a free name beside the file: notes.do -> notes_earlier_20261227_101500.do
+program define _up_earlier, rclass
+    args f
+    local cut = strrpos(`"`f'"', ".")
+    if `cut' <= strrpos(`"`f'"', "/") + 1 local cut = length(`"`f'"') + 1
+    local stem = substr(`"`f'"', 1, `cut' - 1)
+    local ext  = substr(`"`f'"', `cut', .)
+    local st = string(clock(c(current_date) + " " + c(current_time), "DMYhms"), "%tcCCYYNNDD_HHMMSS")
+    local st : subinstr local st " " "_", all
+    local name `"`stem'_earlier_`st'`ext'"'
+    local i 1
+    capture confirm new file `"`name'"'
+    while _rc & `i' < 100 {
+        local ++i
+        local name `"`stem'_earlier_`st'_`i'`ext'"'
+        capture confirm new file `"`name'"'
+    }
+    return local name `"`name'"'
+end
+
+* are two files the same, by length and checksum?
+program define _up_same, rclass
+    args a b
+    quietly checksum `"`a'"'
+    local c1 = r(checksum)
+    local n1 = r(filelen)
+    quietly checksum `"`b'"'
+    return scalar same = (`c1' == r(checksum)) & (`n1' == r(filelen))
+end
+
+
+*==========================================================================
 *  _up_netinstall : install from an explicit net source
 *==========================================================================
 program define _up_netinstall, rclass
@@ -483,15 +572,22 @@ program define _up_netinstall, rclass
     *-- is still there (v2.0.2).  No -force- (v2.0.3): it re-installs files
     *-- that are already up to date and adds a duplicate stata.trk entry
     *-- every time, after which -ado uninstall pkg- fails with r(111)
+    if "`all'" != "" _up_hold `pkg', from(`"`from'"')
+    local held `"`r(held)'"'
     capture qui net install `pkg', from(`"`from'"') `all' replace
-    if _rc == 0 {
+    local rc = _rc
+    if "`all'" != "" _up_settle `"`held'"'
+    if `rc' == 0 {
         di as text "      installed from " as result `"`from'"'
         _up_report_anc `pkg', from(`"`from'"') `noancillary'
         _up_shadownote `pkg'
         return scalar ok = 1
     }
     else {
-        di as error "      could not install `pkg' from `from' (rc = " _rc ")"
+        di as error "      could not install `pkg' from `from' (rc = `rc')"
+        if "`all'" != "" {
+            di as text "      if only an ancillary file is missing at the source, {bf:noancillary} installs the rest"
+        }
         return scalar ok = 0
     }
 end
@@ -512,15 +608,20 @@ program define _up_try, rclass
 
     *-- 1. SSC ------------------------------------------------------------
     capture qui ssc describe `pkg'
-    if _rc == 0 {
+    local sscrc = _rc
+    if `sscrc' == 0 {
         if "`dryrun'" != "" {
             di as text "      found on SSC; would run: ssc install `pkg', `all' replace"
             return scalar ok = 1
             exit 0
         }
         *-- no uninstall first (see _up_netinstall): replace overwrites
+        if "`all'" != "" _up_hold `pkg'
+        local held `"`r(held)'"'
         capture qui ssc install `pkg', `all' replace
-        if _rc == 0 {
+        local rc = _rc
+        if "`all'" != "" _up_settle `"`held'"'
+        if `rc' == 0 {
             di as text "      installed from " as result "SSC"
             _up_report_anc `pkg', `noancillary'
             _up_shadownote `pkg'
@@ -528,7 +629,7 @@ program define _up_try, rclass
             exit 0
         }
         else {
-            di as error "      on SSC but install failed (rc = " _rc ")"
+            di as error "      on SSC but install failed (rc = `rc')"
         }
     }
 
@@ -540,7 +641,16 @@ program define _up_try, rclass
     local tier   `"`r(tier)'"'
 
     if `"`cand'"' == "" {
-        di as error "      not found on SSC, and no match in the net search catalogue"
+        *-- 601 and 661 mean SSC answered that it has no such package
+        if !inlist(`sscrc', 0, 601, 661) {
+            di as error "      SSC could not be reached (rc = `sscrc'), and net search returned no match"
+        }
+        else if `sscrc' == 0 {
+            di as error "      no other source in the net search catalogue"
+        }
+        else {
+            di as error "      not found on SSC, and no match in the net search catalogue"
+        }
         if "`nearest'" == "" {
             di as text  "      {bf:nearest} would also consider similarly named packages"
         }
@@ -557,7 +667,7 @@ program define _up_try, rclass
     if `exact' == 0 {
         if "`tier'" == "command" {
             di as text "      not a package name, but " as result "`cand'" ///
-                as text " ships a command called " as result "`pkg'"
+                as text " contains a command called " as result "`pkg'"
         }
         else {
             di as text "      no exact match; nearest candidate is " ///
@@ -614,8 +724,12 @@ program define _up_try, rclass
     }
 
     *-- no uninstall first (see _up_netinstall): replace overwrites
+    if "`all'" != "" _up_hold `cand', from(`"`candfm'"')
+    local held `"`r(held)'"'
     capture qui net install `cand', from(`"`candfm'"') `all' replace
-    if _rc == 0 {
+    local rc = _rc
+    if "`all'" != "" _up_settle `"`held'"'
+    if `rc' == 0 {
         if `exact' {
             di as text "      installed " as result "`cand'" as text " from `candfm'"
         }
@@ -627,7 +741,7 @@ program define _up_try, rclass
         return scalar ok = 1
     }
     else {
-        di as error "      found `cand' at `candfm' but the install failed (rc = " _rc ")"
+        di as error "      found `cand' at `candfm' but the install failed (rc = `rc')"
         return scalar ok = 0
     }
 end
@@ -871,7 +985,7 @@ program define _up_github, rclass
             *-- only the repo name resembles the package: without a
             *-- <pkg>.pkg there is nothing -net install- could install
             di as text "      that repository has no `pkg'.pkg, so `pkg' cannot be installed"
-            di as text "      from it.  List what it ships with:"
+            di as text "      from it.  List what it contains with:"
             di as text "          {bf:usepackage *, github(`r')}"
             return scalar ok = 0
             exit 0
@@ -1198,7 +1312,7 @@ end
 
 
 *==========================================================================
-*  _up_ghsearch : find which of an owner's repositories ships a package
+*  _up_ghsearch : find which of an owner's repositories contains a package
 *
 *  Lists the owner's repositories against the ordinary API (60/hour; one
 *  request per 100 repositories), not the code-search API (about 10/minute), then narrows by name
@@ -1386,6 +1500,7 @@ program define _up_data, rclass
     if `"`files'"' != "" {
         local got ""
         local bad ""
+        local stubs ""
         local nf 0
         foreach f of local files {
             local ++nf
@@ -1394,6 +1509,14 @@ program define _up_data, rclass
                 di as text `"      would fetch `f' -> `into'/`stub'"'
                 continue
             }
+            if `: list posof `"`stub'"' in stubs' {
+                di as error "      `f' was not fetched: another file named `stub' was just saved in `into'"
+                di as text  "      (fetch it by itself with files() and another folder in into())"
+                if strpos(`"`f'"', " ") local f `""`f'""'
+                local bad `"`bad' `f'"'
+                continue
+            }
+            local stubs `"`stubs' "`stub'""'
             _up_fetch, url("`raw'/`f'") dest(`"`into'/`stub'"') ///
                 repo("`r'") branch("`usebr'") path("`f'")
             if r(ok) {
@@ -1404,15 +1527,18 @@ program define _up_data, rclass
                 else {
                     di ""
                 }
-                local got "`got' `stub'"
+                if strpos(`"`stub'"', " ") local stub `""`stub'""'
+                local got `"`got' `stub'"'
             }
             else if r(lfs) {
                 di as error "      `f' is a Git LFS pointer and the media endpoint failed"
-                local bad "`bad' `f'"
+                if strpos(`"`f'"', " ") local f `""`f'""'
+                local bad `"`bad' `f'"'
             }
             else {
                 di as error "      could not fetch `f' (rc = " r(rc) ")"
-                local bad "`bad' `f'"
+                if strpos(`"`f'"', " ") local f `""`f'""'
+                local bad `"`bad' `f'"'
             }
         }
         local ngot : word count `got'
@@ -1463,6 +1589,7 @@ program define _up_data, rclass
                 local ext = lower(substr("`p'", strrpos("`p'", ".") + 1, .))
                 if inlist("`ext'", "dta", "csv", "tsv", "xlsx", "xls", "txt") {
                     local ++n
+                    if strpos("`p'", " ") local p `""`p'""'
                     local cand `"`cand' `p'"'
                 }
             }
@@ -1512,9 +1639,18 @@ program define _up_data, rclass
 
     local got ""
     local bad ""
+    local stubs ""
     local nlfs 0
     foreach p of local cand {
         local stub = substr("`p'", strrpos("`p'", "/") + 1, .)
+        if `: list posof `"`stub'"' in stubs' {
+            di as error "      `p' was not fetched: another file named `stub' was just saved in `into'"
+            di as text  "      (fetch it by itself with files() and another folder in into())"
+            if strpos(`"`p'"', " ") local p `""`p'""'
+            local bad `"`bad' `p'"'
+            continue
+        }
+        local stubs `"`stubs' "`stub'""'
         _up_fetch, url("`raw'/`p'") dest(`"`into'/`stub'"') ///
             repo("`r'") branch("`usebr'") path("`p'")
         if r(ok) {
@@ -1526,15 +1662,18 @@ program define _up_data, rclass
             else {
                 di ""
             }
-            local got "`got' `stub'"
+            if strpos(`"`stub'"', " ") local stub `""`stub'""'
+            local got `"`got' `stub'"'
         }
         else if r(lfs) {
             di as error "      `p' is a Git LFS pointer and the media endpoint failed"
-            local bad "`bad' `p'"
+            if strpos(`"`p'"', " ") local p `""`p'""'
+            local bad `"`bad' `p'"'
         }
         else {
             di as error "      could not fetch `p' (rc = " r(rc) ")"
-            local bad "`bad' `p'"
+            if strpos(`"`p'"', " ") local p `""`p'""'
+            local bad `"`bad' `p'"'
         }
     }
     if `nlfs' > 0 {
@@ -1630,41 +1769,59 @@ program define _up_fetch, rclass
     return scalar ok  = 0
     return scalar lfs = 0
 
-    capture qui copy `"`url'"' `"`dest'"', replace
+    *-- fetch to a temporary file, so that a failed download or a pointer that
+    *-- cannot be resolved leaves a file already at dest as it was
+    local url  : subinstr local url " " "%20", all
+    tempfile got
+    capture qui copy `"`url'"' `"`got'"', replace
     if _rc {
         return scalar rc = _rc
         exit 0
     }
 
-    *-- is what landed an LFS pointer?
+    *-- is what arrived an LFS pointer?
     local islfs 0
     tempname fh
-    capture file open `fh' using `"`dest'"', read text
+    capture file open `fh' using `"`got'"', read text
     if _rc == 0 {
         file read `fh' l1
-        if strpos(`"`l1'"', "git-lfs.github.com/spec") local islfs 1
+        if strpos(`"`macval(l1)'"', "git-lfs.github.com/spec") local islfs 1
         file close `fh'
     }
 
-    if `islfs' == 0 {
-        return scalar ok = 1
-        exit 0
+    if `islfs' {
+        *-- retry through the LFS media endpoint
+        return scalar lfs = 1
+        if `"`repo'"' == "" | `"`branch'"' == "" | `"`path'"' == "" exit 0
+        local murl "https://media.githubusercontent.com/media/`repo'/`branch'/`path'"
+        local murl : subinstr local murl " " "%20", all
+        capture qui copy `"`murl'"' `"`got'"', replace
+        if _rc {
+            return scalar rc = _rc
+            exit 0
+        }
     }
 
-    *-- retry through the LFS media endpoint
-    return scalar lfs = 1
-    if "`repo'" == "" | "`branch'" == "" | "`path'" == "" {
-        return scalar ok = 0
+    *-- keep a copy of a different file that already has this name
+    local kept ""
+    capture confirm file `"`dest'"'
+    if _rc == 0 {
+        _up_same `"`dest'"' `"`got'"'
+        if r(same) {
+            return scalar ok = 1
+            exit 0
+        }
+        _up_earlier `"`dest'"'
+        local kept `"`r(name)'"'
+        quietly copy `"`dest'"' `"`kept'"'
+    }
+    capture qui copy `"`got'"' `"`dest'"', replace
+    if _rc {
+        return scalar rc = _rc
         exit 0
     }
-    local murl "https://media.githubusercontent.com/media/`repo'/`branch'/`path'"
-    capture qui copy `"`murl'"' `"`dest'"', replace
-    if _rc == 0 {
-        return scalar ok = 1
-    }
-    else {
-        return scalar rc = _rc
-    }
+    if `"`kept'"' != "" _up_saykept `"`dest'"' `"`kept'"'
+    return scalar ok = 1
 end
 
 

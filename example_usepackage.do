@@ -1,4 +1,4 @@
-*! example_usepackage.do -- a tour of usepackage 2.0.4
+*! example_usepackage.do -- a tour of usepackage 2.0.5
 *! Eric A. Booth, Sr Researcher, Texas 2036 <eric.a.booth@gmail.com>
 *!
 *! Run this from a scratch directory: several steps drop ancillary files and
@@ -7,12 +7,12 @@
 *!     . cd "some/empty/folder"
 *!     . do example_usepackage.do
 *!
-*! Nothing here is destructive, but steps marked LIVE do install packages.
+*! Steps marked LIVE install packages.
 
 version 16.0
 
 *==========================================================================
-* 1. The everyday use: one line instead of a stack of install commands
+* 1. A list of packages
 *==========================================================================
 
 * dryrun first -- see the plan without changing anything
@@ -29,7 +29,7 @@ di "requested = " r(nreq) ", resolvable = " r(nok) ", unresolved = " r(nfail)
 * 2. When the name is a COMMAND, not a PACKAGE
 *==========================================================================
 
-* dropmiss ships inside package dm89_2; bacon inside st0197.  usepackage works
+* dropmiss is in package dm89_2; bacon is in st0197.  usepackage works
 * that out, but the mapping is inferred, so it asks first.  Interactively you
 * get a y/n prompt; in a batch run it declines and tells you why.
 usepackage dropmiss, dryrun
@@ -47,9 +47,9 @@ usepackage statplo, nearest dryrun
 * 3. Ancillary files
 *==========================================================================
 
-* Stata splits a package in two.  Installation files (.ado, .sthlp, ...) go on
+* Installation files (.ado, .sthlp, ...) go on
 * the adopath.  Ancillary files (.do, .dta, .csv, .xlsx, ...) do NOT -- they only
-* arrive with -net get- and they land in the CURRENT directory.  That is why
+* arrive with -net get- and they are saved in the CURRENT directory.  That is why
 * -findit spmap- shows two separate links.
 *
 * flowbca (Stata Journal st0535) is the extreme case: 2 installation files
@@ -66,11 +66,11 @@ usepackage flowbca, noconfirm noancillary dryrun
 * 4. Packages on GitHub
 *==========================================================================
 
-* A GitHub repository is installable when it carries stata.toc + <pkg>.pkg.
+* A GitHub repository is installable when it contains stata.toc + <pkg>.pkg.
 * usepackage probes branch (main, then master) and the usual layouts, so you
 * do not have to work out the raw URL.
 
-* LIVE: applyvarlabels ships 2 ancillary example files, which arrive too
+* LIVE: applyvarlabels has 2 ancillary example files, which arrive too
 usepackage applyvarlabels, github("ericabooth/applyvarlabels-stata-public")
 
 * the same thing without the examples
@@ -83,7 +83,7 @@ usepackage applyvarlabels, github("ericabooth/applyvarlabels-stata-public")
 *   github("owner/repo")                      plain
 *   github("https://github.com/owner/repo")   pasted URL
 *   github("owner/repo#dev")                  try this branch first
-*   github("owner/repo:ado")                  files live in ado/
+*   github("owner/repo:ado")                  files are in ado/
 
 
 *==========================================================================
@@ -103,7 +103,7 @@ di "gdp.csv: " _N " obs, " c(k) " vars"
 usepackage, data("scunning1975/mixtape") files("nsw_mixtape.dta") useit clear
 di "nsw_mixtape.dta: " _N " obs, " c(k) " vars"
 
-* older repositories are still on master; usepackage finds whichever is live
+* older repositories are still on master; usepackage finds the one that exists
 usepackage, data("fivethirtyeight/data") ///
     files("airline-safety/airline-safety.csv") useit clear
 di "airline-safety.csv: " _N " obs, " c(k) " vars"
@@ -164,7 +164,7 @@ erase sample_for_scan.do
             exit 601
         }
 
-    and if the analysis needs data that lives in a repository:
+    and if the analysis needs data in a repository:
 
         usepackage, data("myorg/myproject-data") files("clean/analysis.dta") useit
 */

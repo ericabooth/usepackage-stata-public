@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 2.0.4  25dec2026}{...}
+{* *! version 2.0.5  27dec2026}{...}
 {vieweralsosee "[R] net" "help net"}{...}
 {vieweralsosee "[R] ssc" "help ssc"}{...}
 {vieweralsosee "[R] search" "help search"}{...}
@@ -15,7 +15,7 @@
 {viewerjumpto "Stored results" "usepackage##results"}{...}
 {viewerjumpto "Author" "usepackage##author"}{...}
 {hline}
-help for {hi:usepackage}{right:v 2.0.4}
+help for {hi:usepackage}{right:v 2.0.5}
 {hline}
 
 {title:Title}
@@ -37,7 +37,7 @@ help for {hi:usepackage}{right:v 2.0.4}
 
 {p 8 15 2}
 {cmd:usepackage} [{cmd:*}] {cmd:,} {cmdab:git:hub(}{it:owner}{cmd:)}
-{c -} list the packages an account or repository ships
+{c -} list the packages in an account or a repository
 
 {p 8 15 2}
 {cmd:usepackage} {cmd:,} {cmd:data(}{it:owner/repo}{cmd:)}
@@ -77,20 +77,19 @@ help for {hi:usepackage}{right:v 2.0.4}
 
 {p 4 4 2}
 {cmd:usepackage} takes a list of user-written packages a do-file needs and makes
-sure they are installed, so a shared do-file can begin with one line instead of
-a stack of {helpb ssc:ssc install} and {helpb net:net install} commands, or a
-paragraph of instructions telling the reader to go run {helpb findit}.
+sure they are installed, so a shared do-file needs no separate {helpb ssc:ssc install} and {helpb net:net install} commands and no
+instructions to run {helpb findit}.
 
 {p 4 4 2}
 For each name it works through, in order: is it already installed; is it on
 {browse "http://repec.org/bocode/s/sscsubmit.html":SSC}; and failing that, is it listed
 in the {helpb net_search:net search} catalogue (which covers the
 {it:Stata Journal} and the {it:Stata Technical Bulletin}). It reports what it
-found, what it skipped, and why, and finishes with a one-line tally.
+found, what it skipped, and why, and ends with a count of each result.
 
 {p 4 4 2}
 The name you ask for is often a {it:command} rather than a {it:package}:
-{cmd:dropmiss} ships inside package {cmd:dm89_2}, {cmd:bacon} inside
+{cmd:dropmiss} is in package {cmd:dm89_2}, and {cmd:bacon} is in
 {cmd:st0197}. {cmd:usepackage} recognises that case, but because the mapping is
 {it:inferred} it asks before installing (see {opt noconfirm} under
 {help usepackage##options:Options}).
@@ -106,8 +105,8 @@ The name you ask for is often a {it:command} rather than a {it:package}:
 
 {phang}
 {cmdab:u:pdate} reinstalls each listed package even when it is already present.
-Without it, an installed package is left alone and reported as such. Two cases
-are never treated as installed, and their install runs every time: a package
+Without it, an installed package is left alone and reported as such. Some requests are
+never treated as installed, and their install runs every time: a package
 whose command has another name, such as {cmd:dm89_2}, and any package requested
 with {cmd:github()}. The installed copy is overwritten in place, not uninstalled
 first, so if the reinstall fails (no network, a source that has moved) the copy
@@ -166,7 +165,7 @@ download both show the branch they used.
 do not resolve on this machine, so you can see what a collaborator would be
 missing before you send it. It reports; it never installs. Programs the
 do-file defines itself, {cmd:end}, the contents of {cmd:mata} and {cmd:python}
-blocks, comments, and lines that only continue the one before ({cmd:///}, or
+blocks, comments that begin a line, and lines that only continue the one before ({cmd:///}, or
 anything up to the {cmd:;} under {cmd:#delimit ;}) are not reported. Only the
 first word of each command line is checked, so a command that follows a prefix
 such as {cmd:by ...:} is not looked at.
@@ -175,7 +174,7 @@ such as {cmd:by ...:} is not looked at.
 {marker ancillary}{title:Ancillary files}
 
 {p 4 4 2}
-Stata splits a package's contents in two. {it:Installation files} are copied onto
+{it:Installation files} are copied onto
 your adopath by {helpb net install}. {it:Ancillary files} are not: they arrive
 only with {helpb net get}, and they are saved in the {bf:current directory}. Which is
 which is decided by extension: {cmd:.ado}, {cmd:.sthlp}, {cmd:.mata},
@@ -189,9 +188,12 @@ This is why {cmd:findit spmap} offers two separate links, and why
 (the {cmd:flowbca} examples and their datasets).
 
 {p 4 4 2}
-{cmd:usepackage} fetches ancillary files {bf:by default}, on the view that if a
-package author shipped worked examples you probably want them. It says how many
-the package lists. Specify {opt noancillary} to skip them, in which case it
+{cmd:usepackage} fetches ancillary files {bf:by default}, on the view that you probably want the worked examples that a package author
+provides. It says how many the package lists.  When an ancillary file has the name
+of a different file that is already in the current directory, {cmd:usepackage} first
+saves a copy of your file, such as {cmd:notes_earlier_20261227_101500.do}, and names it
+in the output.  An install fails when an ancillary file is missing at the source;
+{opt noancillary} then installs the rest. Specify {opt noancillary} to skip them, in which case it
 reports how many exist and how to get them later:
 
 {p 8 8 2}{cmd:. usepackage flowbca, noconfirm noancillary}{p_end}
@@ -226,7 +228,7 @@ All of these are accepted:
 {p 8 8 2}{cmd:. usepackage mypkg, github("https://github.com/owner/repo/tree/main")}{p_end}
 {p 8 8 2}{cmd:. usepackage mypkg, github("owner/repo.git")}{p_end}
 {p 8 8 2}{cmd:. usepackage mypkg, github("owner/repo#dev")}                    // try this branch first{p_end}
-{p 8 8 2}{cmd:. usepackage mypkg, github("owner/repo:ado")}                    // files live in ado/{p_end}
+{p 8 8 2}{cmd:. usepackage mypkg, github("owner/repo:ado")}                    // files are in ado/{p_end}
 
 {p 4 4 2}
 If no {cmd:stata.toc} turns up, {cmd:usepackage} says so and points you at
@@ -250,12 +252,12 @@ narrows by name before probing anything: an exactly matching repository name
 first, then names beginning with the package name, then names containing it.
 
 {p 4 4 2}
-A repository that contains {it:pkgname}{cmd:.pkg} was set up by its author to ship
-the package, so it installs. A repository whose name looks right but has no
-{it:pkgname}{cmd:.pkg} cannot be installed under that name; list what it ships
+A repository that contains {it:pkgname}{cmd:.pkg} was set up by its author to provide the
+package, so it installs. A repository whose name looks right but has no
+{it:pkgname}{cmd:.pkg} cannot be installed under that name; list what it contains
 with {cmd:usepackage *, github("}{it:owner/repo}{cmd:")}.
 
-{title:Listing what an account (or a repository) ships}
+{title:Listing the packages in an account or a repository}
 
 {p 4 4 2}
 Leave the package name off, or give {cmd:*}, and {cmd:github()} becomes a
@@ -330,11 +332,19 @@ changes; add {cmd:clear} to allow it. Delimited files are read with
 one row.
 
 {p 4 4 2}
-{cmd:usepackage} also handles two cases that a hand-written {helpb copy} does not.
+A fetched file that has the name of a different file already in {cmd:into()} replaces
+it, and {cmd:usepackage} first saves a dated copy of the earlier file and names it in
+the output.  A download that fails leaves the earlier file as it was.  When two
+requested files have the same name in different folders of the repository, only the
+first is fetched, and the other is listed in {cmd:r(datafailed)}.
+
+{p 4 4 2}
+{cmd:usepackage} also handles branches and large files, which a hand-written
+{helpb copy} does not.
 
 {p 4 4 2}
 {bf:Branch guessing.} Older repositories are on {cmd:master}, newer ones on
-{cmd:main}; {cmd:usepackage} finds whichever is live.
+{cmd:main}; {cmd:usepackage} finds the one that exists.
 
 {p 4 4 2}
 {bf:Git LFS.} A repository that tracks large files with Git LFS serves a
@@ -355,7 +365,7 @@ Matthew P. Seay ({it:Stata Journal} 24(4):599-613, 2024;
 also {stata "ssc describe require":on SSC}).
 
 {p 4 4 2}
-The two solve different halves of one problem and compose cleanly:
+Use them together, {cmd:usepackage} first:
 
 {p 8 8 2}{cmd:. usepackage estout coefplot reghdfe ftools, noconfirm}{p_end}
 {p 8 8 2}{cmd:. require reghdfe >= 6.0.0, install}{p_end}
@@ -390,7 +400,7 @@ parsing, requirements files, required Stata version{p_end}
 
 {p 4 4 2}
 {bf:github} by E. F. Haghish ({it:Stata Journal} 20(4):931-951, 2020) is the
-third relative: it is the deeper tool for GitHub-hosted package {it:lifecycle}
+a third command. It manages packages that are hosted on GitHub
 (release tags, author-declared dependency chains, update checks, {cmd:uninstall},
 building packages). It works entirely through the GitHub API, including the
 code-search endpoint, so it is rate-limited in a way {cmd:usepackage}'s
@@ -410,7 +420,7 @@ nothing. With {opt update} or {cmd:github()} it installs the package and then
 prints the same note.
 
 {p 4 4 2}
-{bf:Searching is chatty in a log.} Finding non-SSC packages means calling
+{bf:What a search writes to a log.} Finding non-SSC packages means calling
 {helpb net_search:net search}, which writes its raw catalogue to any
 open log even when run quietly. {cmd:usepackage} pauses every open log for the
 length of the search and resumes it afterwards, so your log files stay clean.
@@ -429,7 +439,7 @@ package, {cmd:ssc install} is shorter.
 {phang2}{cmd:. cap ado uninstall statplot}{p_end}
 {phang2}{cmd:. cap ssc install usepackage}{p_end}
 
-{pstd}{bf:A list of packages, in one line} (the everyday use){p_end}
+{pstd}{bf:A list of packages}{p_end}
 {phang2}{cmd:. usepackage estout coefplot fre statplot}{p_end}
 
 {pstd}{bf:Check first, install nothing}{p_end}
@@ -440,14 +450,14 @@ package, {cmd:ssc install} is shorter.
 
 {pstd}{bf:A command that is part of a differently named package}{p_end}
 {phang2}{cmd:. usepackage dropmiss}{p_end}
-{phang2}{it:reports that dm89_2 ships dropmiss and asks before installing}{p_end}
+{phang2}{it:reports that dm89_2 contains dropmiss and asks before installing}{p_end}
 {phang2}{cmd:. usepackage dropmiss, noconfirm}{p_end}
 {phang2}{it:accepts that inferred match without asking}{p_end}
 
 {pstd}{bf:A misspelling, with nearest}{p_end}
 {phang2}{cmd:. usepackage statplo, nearest}{p_end}
 
-{pstd}{bf:Skip the example datasets a package ships}{p_end}
+{pstd}{bf:Skip the example datasets of a package}{p_end}
 {phang2}{cmd:. usepackage flowbca, noconfirm noancillary}{p_end}
 
 {pstd}{bf:Install from a known source, no searching}{p_end}
@@ -462,9 +472,9 @@ package, {cmd:ssc install} is shorter.
 
 {pstd}{bf:Search a whole GitHub account instead of naming the repository}{p_end}
 {phang2}{cmd:. usepackage editanything, github("ericabooth")}{p_end}
-{phang2}{it:lists the account's repos, narrows by name, installs the one that ships it}{p_end}
+{phang2}{it:lists the account's repos, narrows by name, installs from the one that contains it}{p_end}
 
-{pstd}{bf:What Stata packages does an account ship?}{p_end}
+{pstd}{bf:Which Stata packages does an account contain?}{p_end}
 {phang2}{cmd:. usepackage, github("ericabooth")}{p_end}
 {phang2}{cmd:. usepackage *, github("ericabooth")}{p_end}
 
