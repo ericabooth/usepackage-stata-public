@@ -295,9 +295,8 @@ require reghdfe >= 6.0.0, install                      // then hold the version 
 require ftools  >= 2.49.0, install
 ```
 
-That second step matters more than it sounds: newer releases of estimation
-commands can change point estimates or standard errors, so *installed* is not the
-same as *the same*. For a project with several do-files, use `require`'s
+Newer releases of estimation commands can change point estimates or standard
+errors, so an installed package may not be the version that produced your results. For a project with several do-files, use `require`'s
 requirements-file form:
 
 ```stata

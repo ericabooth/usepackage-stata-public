@@ -194,7 +194,7 @@ package author shipped worked examples you probably want them. It says how many
 the package lists. Specify {opt noancillary} to skip them, in which case it
 reports how many exist and how to get them later:
 
-{p 8 8 2}{cmd:. usepackage flowbca, noancillary}{p_end}
+{p 8 8 2}{cmd:. usepackage flowbca, noconfirm noancillary}{p_end}
 {p 8 8 2}{cmd:      26 ancillary file(s) available; noancillary specified, so they were not fetched}{p_end}
 {p 8 8 2}{cmd:      to get them later:}{p_end}
 {p 8 8 2}{cmd:          net get st0535, from("http://www.stata-journal.com/software/sj18-3")}{p_end}
@@ -364,9 +364,9 @@ The two solve different halves of one problem and compose cleanly:
 {p 4 4 2}
 {cmd:usepackage} gets the packages there whatever they happen to be called and
 wherever they are hosted; {cmd:require} then checks that the versions are the ones your
-results were produced under. That second step matters more than it sounds:
-newer releases of estimation commands can change point estimates or standard
-errors, so "installed" is not the same as "the same".
+results were produced under. Newer releases of estimation
+commands can change point estimates or standard errors, so an installed package
+may not be the version that produced your results.
 
 {p 4 4 2}
 Use {cmd:require}'s requirements-file form when a project has several do-files:
