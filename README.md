@@ -1,18 +1,19 @@
 # usepackage
 
-**Find and install the community-contributed packages and data files that a Stata do-file needs.**
+`usepackage` finds and installs the community-contributed packages and data files that a Stata do-file needs.
 
-`usepackage` takes the list of packages the do-file needs and makes sure they are there:
+You give it a list of package names:
 
 ```stata
 usepackage estout coefplot fre statplot
 ```
 
-For each name it checks whether it is already installed, then SSC, then the
-`net search` catalogue (which covers the *Stata Journal* and the STB). It reports
-what it found, what it skipped, and why, and ends with a count of each result.
+For each name, `usepackage` checks whether the package is already installed. If it is
+not, it looks on SSC and then in the `net search` catalogue, which covers the *Stata
+Journal* and the STB. It reports what it found, what it skipped, and why, and ends with
+a count of each result.
 
-Named for, and inspired by, LaTeX's `\usepackage`.
+The command is named for, and inspired by, LaTeX's `\usepackage`.
 
 
 <img width="2400" height="1260" alt="usepackage" src="assets/usepackage.png" />
@@ -32,7 +33,7 @@ which usepackage
 help usepackage
 ```
 
-To pull the worked example alongside it, `net get` the ancillary file:
+To get the worked example as well, use `net get` for the ancillary file:
 
 ```stata
 net get usepackage, from("https://raw.githubusercontent.com/ericabooth/usepackage-stata-public/main/")
@@ -46,9 +47,9 @@ Requires Stata 16 or newer.
 Version 1.0.0 was posted to SSC in 2011. Version 2 is a rewrite that adds GitHub
 sources.
 
-**It asks before guessing.** The name you type is often a *command*, not a
-*package*: `dropmiss` is in `dm89_2`, and `bacon` is in `st0197`. Version 2
-finds the package that contains the command, then asks:
+The name you type is often a *command*, not a *package*: `dropmiss` is in `dm89_2`,
+and `bacon` is in `st0197`. Version 2 finds the package that contains the command,
+then asks before installing it:
 
 ```stata
 . usepackage dropmiss
@@ -58,34 +59,31 @@ finds the package that contains the command, then asks:
       install it? (y/n)
 ```
 
-**It won't hang a batch run.** `usepackage` belongs at the top of a do-file, and
-do-files get run unattended, where there is nobody to answer a prompt. In batch
-mode it skips the inferred match and prints how to proceed, rather than blocking
-or installing something you didn't ask for. Add `noconfirm` to accept inferred
-matches unattended.
+In a batch run there is nobody to answer that question, so `usepackage` does not wait
+for a reply. It skips the inferred match and prints how to proceed. Add `noconfirm` to
+accept inferred matches unattended.
 
-**It handles ancillary files deliberately.** See below.
+Version 2 also fetches a package's ancillary files, as the next section describes.
 
-**It tells you when the copy in use is a personal one.** An `.ado` in your
-PERSONAL directory takes precedence over anything `net install` writes to PLUS.
-When the name you ask for already resolves to a PERSONAL copy, `usepackage` says
-so and installs nothing. With `update` or `github()` it installs the package and
-then prints the same note.
+An `.ado` in your PERSONAL directory takes precedence over anything `net install`
+writes to PLUS. When the name you ask for already resolves to a PERSONAL copy,
+`usepackage` says so and installs nothing. With `update` or `github()` it installs the
+package and then prints the same note.
 
 ## Ancillary files
 
-*Installation files* (`.ado`, `.sthlp`, `.mata`, `.py`, …) get copied onto your
+*Installation files* (`.ado`, `.sthlp`, `.mata`, `.py`, …) are copied onto your
 adopath by `net install`. *Ancillary files* (`.do`, `.dta`, `.csv`, `.xlsx`,
-`.html`, `.js`) do **not**; they arrive only with `net get`, and they are saved in the
-**current directory**. Which is which is decided by file extension, except that a
+`.html`, `.js`) are **not**. They arrive only with `net get`, and they are saved in the
+**current directory**. Stata tells the two apart by file extension, except that a
 file marked with a capital `F` in the package file is always installed.
 
-That's why `findit spmap` offers two separate links, and why `flowbca`
-(*Stata Journal* `st0535`) reports 2 installation files against 26 ancillary
+For this reason `findit spmap` offers two separate links, and `flowbca`
+(*Stata Journal* `st0535`) reports 2 installation files and 26 ancillary
 example datasets and do-files.
 
-`usepackage` fetches ancillary files **by default** (you probably
-want the worked examples that an author provides) and reports how many the package
+`usepackage` fetches ancillary files **by default**, because you probably
+want the worked examples that an author provides, and reports how many the package
 lists. When one has the name of a different file that is already in the current
 directory, `usepackage` first saves a dated copy of your file and names it:
 
@@ -110,8 +108,8 @@ For a package from SSC the command is `ssc install <pkg>, all replace`.
 ## Packages on GitHub
 
 A GitHub repository is installable when it contains a `stata.toc` and a
-`<pkg>.pkg`. `usepackage` probes for them rather than making you get the raw URL
-exactly right. It tries branch `main` then `master`, and at each branch the repository
+`<pkg>.pkg`. `usepackage` looks for them, so you do not have to work out the raw URL.
+It tries branch `main` then `master`, and at each branch the repository
 root then `ado/`, `src/`, `stata/`, `code/`:
 
 ```stata
@@ -129,7 +127,7 @@ datasets isn't a package.
 
 ### Searching a whole account
 
-You remember the command, not which repo it's in. Give `github()` a bare owner:
+If you remember the command but not which repo it is in, give `github()` only the owner:
 
 ```stata
 . usepackage editanything, github("ericabooth")
@@ -137,18 +135,18 @@ You remember the command, not which repo it's in. Give `github()` a bare owner:
       matched ericabooth/EditAnything-stata-public in owner ericabooth
 ```
 
-It lists the account through the ordinary API (60 requests/hour; one request
+It lists the account through the ordinary GitHub API (60 requests/hour, one request
 per 100 repositories, up to 1,000 repositories), not the code-search API
-(~10/minute), then narrows by name before probing: exact
-repo name, then names starting with the package name, then names containing it.
+(~10/minute). It then checks repositories by name: first the exact repo name, then
+names starting with the package name, then names containing it.
 
 A repo that contains `<pkg>.pkg` was set up by its author to provide that package, so it
 installs. A repo whose name looks right but has no `<pkg>.pkg` cannot be installed
-under that name; list what it contains with `usepackage *, github("owner/repo")`.
+under that name. You can list what it contains with `usepackage *, github("owner/repo")`.
 
 ### Listing the packages in an account
 
-Leave the package name off (or give `*`) and `github()` becomes a catalogue:
+Leave the package name off (or give `*`) and `github()` lists the packages it finds:
 
 ```stata
 . usepackage, github("ericabooth")
@@ -164,7 +162,7 @@ Leave the package name off (or give `*`) and `github()` becomes a catalogue:
 
 Package names come from each repo's `stata.toc` (the same file `net install`
 reads), not from file names. The listing looks for `stata.toc` where an install
-does: at the top of each repo and in `ado/`, `src/`, `stata/` and `code/`. Point it at a single repo to see just that one:
+does: at the top of each repo and in `ado/`, `src/`, `stata/` and `code/`. Name a single repo to list only its packages:
 
 ```stata
 usepackage *, github("ericabooth/sparkta2-stata-public")
@@ -188,7 +186,7 @@ Now anything not on SSC or in the catalogue is looked for there before it is rep
       installed from https://raw.githubusercontent.com/...
 ```
 
-`ghowner()` does the same for a single call. This means one mixed list can span
+`ghowner()` does the same for a single call. One list can then include packages from
 SSC, the *Stata Journal*, and your own repositories:
 
 ```stata
@@ -197,8 +195,8 @@ usepackage fre dropmiss editanything sparkta2
 
 ## Data from GitHub
 
-Plenty of the data a do-file needs is now stored in a repository rather than a
-package. Name the file and load it in one step:
+If the data a do-file needs is in a GitHub repository, name the file and load it in
+one step:
 
 ```stata
 usepackage, data("datasets/gdp") files("data/gdp.csv") useit
@@ -206,12 +204,12 @@ usepackage, data("datasets/gdp") files("data/gdp.csv") useit
 
 Name no files and `usepackage` finds every `.dta`, `.csv`, `.tsv`, `.xlsx`,
 `.xls` and `.txt` file, prints the first 20 names and the total, and asks before
-downloading them all. `noconfirm` downloads them without asking; a batch run
+downloading them all. `noconfirm` downloads them without asking. A batch run
 without it downloads nothing.
 
 `useit` replaces the data in memory. If they have unsaved changes it stops with
 error 4 ("no; data in memory would be lost") before fetching anything, as `use`
-would; add `clear` to allow it. Data loaded from a CSV or Excel file count as
+would. Add `clear` to allow it. Data loaded from a CSV or Excel file count as
 unsaved, so a second `useit` in a row needs `clear`. Delimited files are read
 with `bindquote(strict)`, so a quoted text field containing a line break stays in
 one row.
@@ -222,18 +220,16 @@ fails leaves the earlier file as it was.
 
 `usepackage` also handles branches and large files, which a hand-written `copy` does not.
 
-**Branch guessing.** Older repositories are on `master`, newer ones on `main`.
-`usepackage` finds the one that exists:
+Older repositories are on `master` and newer ones are on `main`. `usepackage` finds the one that exists:
 
 ```stata
 usepackage, data("fivethirtyeight/data") files("airline-safety/airline-safety.csv") useit
 ```
 
-**Git LFS.** A repository that tracks large files
-with Git LFS serves a *130-byte text pointer* from the raw endpoint instead of the
-data, so a plain `copy` reports success and leaves you with a file Stata rejects
-as `not Stata format`, `r(610)`. `usepackage` recognises the pointer and
-re-fetches from GitHub's media endpoint:
+A repository that tracks large files with Git LFS serves a *130-byte text pointer*
+from the raw endpoint instead of the data. A plain `copy` then reports success and
+leaves you with a file Stata rejects as `not Stata format`, `r(610)`.
+`usepackage` recognises the pointer and re-fetches from GitHub's media endpoint:
 
 ```stata
 . usepackage, data("scunning1975/mixtape") files("nsw_mixtape.dta") useit
@@ -249,8 +245,7 @@ machine, which are what a collaborator would be missing. Built-ins aren't flagge
 `quietly`/`capture`/`noisily` prefixes are stripped before the command name is
 read. Programs the do-file defines itself, `end`, the contents of `mata` and
 `python` blocks, comments that begin a line, and lines that only continue the one before (`///`,
-or anything up to the `;` under `#delimit ;`) are not reported. It reports only;
-it never installs.
+or anything up to the `;` under `#delimit ;`) are not reported. `scan()` never installs anything.
 
 ```stata
 . usepackage, scan("analysis.do")
@@ -261,9 +256,9 @@ it never installs.
       install them with: usepackage estout coefplot reghdfe
 ```
 
-## The pattern worth copying
+## Checking packages at the top of a do-file
 
-At the top of a do-file you intend to hand to someone:
+Put this at the top of a do-file you intend to hand to someone:
 
 ```stata
 cap ssc install usepackage
@@ -275,7 +270,7 @@ if r(nfail) > 0 {
 ```
 
 `usepackage` stores `r(nreq)`, `r(nok)`, `r(nskip)`, `r(ndefer)`, `r(nfail)`,
-`r(unresolved)` and `r(deferred)`, so a do-file can stop cleanly instead of
+`r(unresolved)` and `r(deferred)`, so a do-file can stop at the top instead of
 failing three hundred lines later on an unrecognised command. With `dryrun`,
 `r(nok)` counts what would be installed and `r(ndefer)` the inferred matches
 that would wait for confirmation (none with `noconfirm`). `scan()` stores
@@ -287,8 +282,8 @@ files that could not be fetched, and `r(ndreq)`, `r(ndok)`, `r(ndfail)`,
 ## Pairing with `require` (version pinning)
 
 `usepackage` checks whether a package is installed and, if not, where to get it. It does
-**not** check versions. For that (and for reproducible research you need it),
-pair it with [`require`](https://www.stata-journal.com/article.html?article=pr0081)
+**not** check versions, which you need for reproducible research. For that, pair it with
+[`require`](https://www.stata-journal.com/article.html?article=pr0081)
 by Sergio Correia and Matthew P. Seay (*Stata Journal* 24(4):599–613, 2024).
 Use them together, `usepackage` first:
 
@@ -310,23 +305,24 @@ and generate that file from what you have with `require, list save`.
 
 | | Job |
 |---|---|
-| **`usepackage`** | discovery: SSC, SJ/STB catalogue, GitHub; command→package resolution; ancillary files; data |
-| **`require`** | enforcement: minimum/exact versions, semver parsing, requirements files, Stata version |
-| **`github`** (Haghish, *SJ* 20(4)) | packages hosted on GitHub: release tags, author-declared dependency chains, update checks, `uninstall`, `make` |
+| **`usepackage`** | finds packages on SSC, in the SJ/STB catalogue, and on GitHub; finds the package that contains a command; fetches ancillary files and data |
+| **`require`** | enforces minimum/exact package versions and the Stata version, with semver parsing and requirements files |
+| **`github`** (Haghish, *SJ* 20(4)) | manages packages hosted on GitHub: release tags, author-declared dependency chains, update checks, `uninstall`, `make` |
 
-Reach for `usepackage` when you don't yet know what's missing or where it comes
-from; `require` to keep a known-good set steady; `github` when you want a tagged
-release or an author's declared dependencies. Note that `github` works entirely
-through the GitHub API, including the code-search endpoint (~10 requests/minute
-unauthenticated), whereas `usepackage`'s package installs use only
-`raw.githubusercontent.com` and aren't rate-limited when you name `owner/repo`;
-searching an account also uses the GitHub API (60 requests an hour).
+Use `usepackage` when you don't yet know what's missing or where it comes from. Use
+`require` to keep a set of versions that you know works, and `github` when you want a
+tagged release or an author's declared dependencies.
+
+`github` works entirely through the GitHub API, including the code-search endpoint
+(~10 requests/minute unauthenticated). When you name `owner/repo`, `usepackage` installs
+packages using only `raw.githubusercontent.com` and isn't rate-limited. Searching an
+account also uses the GitHub API (60 requests an hour).
 
 ## Options
 
 | Option | What it does |
 |---|---|
-| `update` | reinstall the listed packages even if present; the installed copy is overwritten in place, so it survives a failed reinstall |
+| `update` | reinstall the listed packages even if present; the installed copy is overwritten in place, so a failed reinstall leaves it as it was |
 | `nearest` | when nothing matches, offer the first package `net search` returned (asks, unless `noconfirm`) |
 | `noconfirm` | accept inferred matches without asking |
 | `noancillary` | don't fetch ancillary files (default is to fetch them) |
@@ -348,7 +344,7 @@ searching an account also uses the GitHub API (60 requests an hour).
   catalogue to any open log even when run quietly. `usepackage` pauses every open
   log for the length of the search and resumes it afterwards, so log files stay
   clean. It cannot do that for the log of a batch run (`stata -b do ...`), which
-  is the Results window itself; expect the raw catalogue lines there.
+  is the Results window itself, so expect the raw catalogue lines there.
 - The "already installed" check looks for a command with the name you typed
   (`which`). A package whose command has another name, such as `dm89_2`, is never
   treated as installed, so its install runs every time. `github()` does not make
